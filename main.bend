@@ -1,7 +1,8 @@
 # A sphere scene and a tree, ray traced through a binary tree of spheres and served as a live page.
 # The trunk and branches are conical frustums with bark. The leaves are flat,
-# textured, and translucent. The sphere tree is built once. Every pixel, shadow,
-# and reflection walks it.
+# textured, and translucent. An 8 by 8 fluid blows across the tree, and each
+# branch is a bending beam. Every frame rebuilds the sphere tree from that pose.
+# Every pixel, shadow, and reflection walks it.
 #
 #   ~/.bend/bin/bend main.bend [side]
 #
@@ -9,7 +10,7 @@
 # The default is 128. Then open http://127.0.0.1:8080/
 # The camera is a player standing on the ground. The mouse looks around.
 # A click or a held button walks the way you look. Space jumps, and gravity pulls down.
-# Each frame is traced in this process and sent to the page.
+# Each frame is traced in this process and sent to the page. The tree blows between frames.
 
 import Base
 
@@ -972,15 +973,599 @@ def branches() -> List<&2, Cyl>:
 def leaves() -> List<&2, Tri>:
   Tri{F32.neg(1.88), 0.69, F32.neg(0.60), F32.neg(1.94), 0.91, F32.neg(0.63), F32.neg(1.96), 1.04, F32.neg(0.43), 0.12, 0.40, 0.13, 0.05} <> (Tri{F32.neg(1.88), 0.69, F32.neg(0.60), F32.neg(1.96), 1.04, F32.neg(0.43), F32.neg(1.90), 0.81, F32.neg(0.40), 0.12, 0.40, 0.13, 0.05} <> (Tri{F32.neg(1.88), 0.69, F32.neg(0.60), F32.neg(2.04), 0.86, F32.neg(0.57), F32.neg(1.96), 1.04, F32.neg(0.43), 0.20, 0.52, 0.17, 0.05} <> (Tri{F32.neg(1.88), 0.69, F32.neg(0.60), F32.neg(1.96), 1.04, F32.neg(0.43), F32.neg(1.80), 0.87, F32.neg(0.46), 0.20, 0.52, 0.17, 0.05} <> (Tri{F32.neg(1.88), 0.69, F32.neg(0.60), F32.neg(2.02), 0.81, F32.neg(0.45), F32.neg(1.96), 1.04, F32.neg(0.43), 0.08, 0.32, 0.11, 0.05} <> (Tri{F32.neg(1.88), 0.69, F32.neg(0.60), F32.neg(1.96), 1.04, F32.neg(0.43), F32.neg(1.82), 0.92, F32.neg(0.58), 0.08, 0.32, 0.11, 0.05} <> (Tri{F32.neg(1.61), 0.77, F32.neg(0.62), F32.neg(1.50), 0.89, F32.neg(0.44), F32.neg(1.46), 1.12, F32.neg(0.50), 0.24, 0.56, 0.19, 0.05} <> (Tri{F32.neg(1.61), 0.77, F32.neg(0.62), F32.neg(1.46), 1.12, F32.neg(0.50), F32.neg(1.57), 1.00, F32.neg(0.67), 0.24, 0.56, 0.19, 0.05} <> (Tri{F32.neg(1.61), 0.77, F32.neg(0.62), F32.neg(1.42), 0.89, F32.neg(0.54), F32.neg(1.46), 1.12, F32.neg(0.50), 0.15, 0.46, 0.14, 0.05} <> (Tri{F32.neg(1.61), 0.77, F32.neg(0.62), F32.neg(1.46), 1.12, F32.neg(0.50), F32.neg(1.65), 1.00, F32.neg(0.57), 0.15, 0.46, 0.14, 0.05} <> (Tri{F32.neg(1.61), 0.77, F32.neg(0.62), F32.neg(1.45), 0.94, F32.neg(0.66), F32.neg(1.46), 1.12, F32.neg(0.50), 0.10, 0.36, 0.12, 0.05} <> (Tri{F32.neg(1.61), 0.77, F32.neg(0.62), F32.neg(1.46), 1.12, F32.neg(0.50), F32.neg(1.62), 0.95, F32.neg(0.46), 0.10, 0.36, 0.12, 0.05} <> (Tri{F32.neg(1.83), 0.45, F32.neg(0.93), F32.neg(1.80), 0.62, F32.neg(0.96), F32.neg(1.81), 0.72, F32.neg(0.81), 0.12, 0.40, 0.13, 0.05} <> (Tri{F32.neg(1.83), 0.45, F32.neg(0.93), F32.neg(1.81), 0.72, F32.neg(0.81), F32.neg(1.84), 0.54, F32.neg(0.78), 0.12, 0.40, 0.13, 0.05} <> (Tri{F32.neg(1.83), 0.45, F32.neg(0.93), F32.neg(1.92), 0.60, F32.neg(0.89), F32.neg(1.81), 0.72, F32.neg(0.81), 0.20, 0.52, 0.17, 0.05} <> (Tri{F32.neg(1.83), 0.45, F32.neg(0.93), F32.neg(1.81), 0.72, F32.neg(0.81), F32.neg(1.72), 0.57, F32.neg(0.86), 0.20, 0.52, 0.17, 0.05} <> (Tri{F32.neg(1.32), 0.87, F32.neg(0.83), F32.neg(1.40), 1.06, F32.neg(0.71), F32.neg(1.23), 1.22, F32.neg(0.67), 0.08, 0.32, 0.11, 0.05} <> (Tri{F32.neg(1.32), 0.87, F32.neg(0.83), F32.neg(1.23), 1.22, F32.neg(0.67), F32.neg(1.15), 1.03, F32.neg(0.80), 0.08, 0.32, 0.11, 0.05} <> (Tri{F32.neg(1.32), 0.87, F32.neg(0.83), F32.neg(1.30), 1.00, F32.neg(0.63), F32.neg(1.23), 1.22, F32.neg(0.67), 0.24, 0.56, 0.19, 0.05} <> (Tri{F32.neg(1.32), 0.87, F32.neg(0.83), F32.neg(1.23), 1.22, F32.neg(0.67), F32.neg(1.24), 1.09, F32.neg(0.87), 0.24, 0.56, 0.19, 0.05} <> (Tri{F32.neg(1.32), 0.87, F32.neg(0.83), F32.neg(1.18), 0.99, F32.neg(0.68), F32.neg(1.23), 1.22, F32.neg(0.67), 0.15, 0.46, 0.14, 0.05} <> (Tri{F32.neg(1.32), 0.87, F32.neg(0.83), F32.neg(1.23), 1.22, F32.neg(0.67), F32.neg(1.36), 1.10, F32.neg(0.82), 0.15, 0.46, 0.14, 0.05} <> (Tri{F32.neg(1.16), 0.95, F32.neg(1.02), F32.neg(0.96), 1.06, F32.neg(1.07), F32.neg(0.96), 1.30, F32.neg(1.04), 0.10, 0.36, 0.12, 0.05} <> (Tri{F32.neg(1.16), 0.95, F32.neg(1.02), F32.neg(0.96), 1.30, F32.neg(1.04), F32.neg(1.17), 1.19, F32.neg(0.99), 0.10, 0.36, 0.12, 0.05} <> (Tri{F32.neg(1.16), 0.95, F32.neg(1.02), F32.neg(1.04), 1.11, F32.neg(1.16), F32.neg(0.96), 1.30, F32.neg(1.04), 0.12, 0.40, 0.13, 0.05} <> (Tri{F32.neg(1.16), 0.95, F32.neg(1.02), F32.neg(0.96), 1.30, F32.neg(1.04), F32.neg(1.08), 1.15, F32.neg(0.90), 0.12, 0.40, 0.13, 0.05} <> (Tri{F32.neg(1.16), 0.95, F32.neg(1.02), F32.neg(1.15), 1.17, F32.neg(1.12), F32.neg(0.96), 1.30, F32.neg(1.04), 0.20, 0.52, 0.17, 0.05} <> (Tri{F32.neg(1.16), 0.95, F32.neg(1.02), F32.neg(0.96), 1.30, F32.neg(1.04), F32.neg(0.98), 1.08, F32.neg(0.95), 0.20, 0.52, 0.17, 0.05} <> (Tri{F32.neg(1.59), 0.61, F32.neg(1.09), F32.neg(1.47), 0.70, F32.neg(0.98), F32.neg(1.47), 0.88, F32.neg(1.02), 0.08, 0.32, 0.11, 0.05} <> (Tri{F32.neg(1.59), 0.61, F32.neg(1.09), F32.neg(1.47), 0.88, F32.neg(1.02), F32.neg(1.59), 0.79, F32.neg(1.12), 0.08, 0.32, 0.11, 0.05} <> (Tri{F32.neg(1.59), 0.61, F32.neg(1.09), F32.neg(1.46), 0.73, F32.neg(1.12), F32.neg(1.47), 0.88, F32.neg(1.02), 0.24, 0.56, 0.19, 0.05} <> (Tri{F32.neg(1.59), 0.61, F32.neg(1.09), F32.neg(1.47), 0.88, F32.neg(1.02), F32.neg(1.60), 0.76, F32.neg(0.99), 0.24, 0.56, 0.19, 0.05} <> (Tri{F32.neg(1.18), 0.91, F32.neg(1.50), F32.neg(1.02), 1.05, F32.neg(1.37), F32.neg(0.97), 1.26, F32.neg(1.48), 0.15, 0.46, 0.14, 0.05} <> (Tri{F32.neg(1.18), 0.91, F32.neg(1.50), F32.neg(0.97), 1.26, F32.neg(1.48), F32.neg(1.13), 1.12, F32.neg(1.60), 0.15, 0.46, 0.14, 0.05} <> (Tri{F32.neg(1.18), 0.91, F32.neg(1.50), F32.neg(0.96), 1.02, F32.neg(1.48), F32.neg(0.97), 1.26, F32.neg(1.48), 0.10, 0.36, 0.12, 0.05} <> (Tri{F32.neg(1.18), 0.91, F32.neg(1.50), F32.neg(0.97), 1.26, F32.neg(1.48), F32.neg(1.19), 1.15, F32.neg(1.49), 0.10, 0.36, 0.12, 0.05} <> (Tri{F32.neg(1.18), 0.91, F32.neg(1.50), F32.neg(1.01), 1.06, F32.neg(1.60), F32.neg(0.97), 1.26, F32.neg(1.48), 0.12, 0.40, 0.13, 0.05} <> (Tri{F32.neg(1.18), 0.91, F32.neg(1.50), F32.neg(0.97), 1.26, F32.neg(1.48), F32.neg(1.14), 1.11, F32.neg(1.38), 0.12, 0.40, 0.13, 0.05} <> (Tri{F32.neg(1.28), 0.99, F32.neg(1.71), F32.neg(1.30), 1.14, F32.neg(1.90), F32.neg(1.18), 1.35, F32.neg(1.87), 0.20, 0.52, 0.17, 0.05} <> (Tri{F32.neg(1.28), 0.99, F32.neg(1.71), F32.neg(1.18), 1.35, F32.neg(1.87), F32.neg(1.16), 1.20, F32.neg(1.68), 0.20, 0.52, 0.17, 0.05} <> (Tri{F32.neg(1.28), 0.99, F32.neg(1.71), F32.neg(1.36), 1.20, F32.neg(1.80), F32.neg(1.18), 1.35, F32.neg(1.87), 0.08, 0.32, 0.11, 0.05} <> (Tri{F32.neg(1.28), 0.99, F32.neg(1.71), F32.neg(1.18), 1.35, F32.neg(1.87), F32.neg(1.10), 1.14, F32.neg(1.78), 0.08, 0.32, 0.11, 0.05} <> (Tri{F32.neg(1.28), 0.99, F32.neg(1.71), F32.neg(1.29), 1.23, F32.neg(1.69), F32.neg(1.18), 1.35, F32.neg(1.87), 0.24, 0.56, 0.19, 0.05} <> (Tri{F32.neg(1.28), 0.99, F32.neg(1.71), F32.neg(1.18), 1.35, F32.neg(1.87), F32.neg(1.17), 1.11, F32.neg(1.89), 0.24, 0.56, 0.19, 0.05} <> (Tri{F32.neg(1.58), 0.67, F32.neg(1.42), F32.neg(1.50), 0.76, F32.neg(1.55), F32.neg(1.45), 0.93, F32.neg(1.49), 0.15, 0.46, 0.14, 0.05} <> (Tri{F32.neg(1.58), 0.67, F32.neg(1.42), F32.neg(1.45), 0.93, F32.neg(1.49), F32.neg(1.53), 0.83, F32.neg(1.36), 0.15, 0.46, 0.14, 0.05} <> (Tri{F32.neg(1.58), 0.67, F32.neg(1.42), F32.neg(1.60), 0.83, F32.neg(1.48), F32.neg(1.45), 0.93, F32.neg(1.49), 0.10, 0.36, 0.12, 0.05} <> (Tri{F32.neg(1.58), 0.67, F32.neg(1.42), F32.neg(1.45), 0.93, F32.neg(1.49), F32.neg(1.43), 0.76, F32.neg(1.43), 0.10, 0.36, 0.12, 0.05} <> (Tri{F32.neg(1.63), 1.07, F32.neg(1.92), F32.neg(1.45), 1.18, F32.neg(2.03), F32.neg(1.47), 1.42, F32.neg(2.04), 0.12, 0.40, 0.13, 0.05} <> (Tri{F32.neg(1.63), 1.07, F32.neg(1.92), F32.neg(1.47), 1.42, F32.neg(2.04), F32.neg(1.65), 1.31, F32.neg(1.93), 0.12, 0.40, 0.13, 0.05} <> (Tri{F32.neg(1.63), 1.07, F32.neg(1.92), F32.neg(1.55), 1.20, F32.neg(2.10), F32.neg(1.47), 1.42, F32.neg(2.04), 0.20, 0.52, 0.17, 0.05} <> (Tri{F32.neg(1.63), 1.07, F32.neg(1.92), F32.neg(1.47), 1.42, F32.neg(2.04), F32.neg(1.55), 1.28, F32.neg(1.86), 0.20, 0.52, 0.17, 0.05} <> (Tri{F32.neg(1.63), 1.07, F32.neg(1.92), F32.neg(1.66), 1.27, F32.neg(2.05), F32.neg(1.47), 1.42, F32.neg(2.04), 0.08, 0.32, 0.11, 0.05} <> (Tri{F32.neg(1.63), 1.07, F32.neg(1.92), F32.neg(1.47), 1.42, F32.neg(2.04), F32.neg(1.44), 1.22, F32.neg(1.91), 0.08, 0.32, 0.11, 0.05} <> (Tri{F32.neg(1.88), 1.15, F32.neg(1.99), F32.neg(2.02), 1.34, F32.neg(1.99), F32.neg(1.97), 1.51, F32.neg(2.15), 0.24, 0.56, 0.19, 0.05} <> (Tri{F32.neg(1.88), 1.15, F32.neg(1.99), F32.neg(1.97), 1.51, F32.neg(2.15), F32.neg(1.83), 1.31, F32.neg(2.16), 0.24, 0.56, 0.19, 0.05} <> (Tri{F32.neg(1.88), 1.15, F32.neg(1.99), F32.neg(1.90), 1.38, F32.neg(1.96), F32.neg(1.97), 1.51, F32.neg(2.15), 0.15, 0.46, 0.14, 0.05} <> (Tri{F32.neg(1.88), 1.15, F32.neg(1.99), F32.neg(1.97), 1.51, F32.neg(2.15), F32.neg(1.95), 1.27, F32.neg(2.19), 0.15, 0.46, 0.14, 0.05} <> (Tri{F32.neg(1.88), 1.15, F32.neg(1.99), F32.neg(1.81), 1.37, F32.neg(2.04), F32.neg(1.97), 1.51, F32.neg(2.15), 0.10, 0.36, 0.12, 0.05} <> (Tri{F32.neg(1.88), 1.15, F32.neg(1.99), F32.neg(1.97), 1.51, F32.neg(2.15), F32.neg(2.04), 1.29, F32.neg(2.11), 0.10, 0.36, 0.12, 0.05} <> (Tri{F32.neg(1.83), 0.80, F32.neg(1.60), F32.neg(1.91), 0.95, F32.neg(1.64), F32.neg(1.80), 1.07, F32.neg(1.73), 0.12, 0.40, 0.13, 0.05} <> (Tri{F32.neg(1.83), 0.80, F32.neg(1.60), F32.neg(1.80), 1.07, F32.neg(1.73), F32.neg(1.72), 0.91, F32.neg(1.68), 0.12, 0.40, 0.13, 0.05} <> (Tri{F32.neg(1.83), 0.80, F32.neg(1.60), F32.neg(1.79), 0.97, F32.neg(1.57), F32.neg(1.80), 1.07, F32.neg(1.73), 0.20, 0.52, 0.17, 0.05} <> (Tri{F32.neg(1.83), 0.80, F32.neg(1.60), F32.neg(1.80), 1.07, F32.neg(1.73), F32.neg(1.84), 0.89, F32.neg(1.75), 0.20, 0.52, 0.17, 0.05} <> (Tri{F32.neg(2.19), 1.11, F32.neg(1.86), F32.neg(2.26), 1.24, F32.neg(2.05), F32.neg(2.18), 1.46, F32.neg(2.04), 0.08, 0.32, 0.11, 0.05} <> (Tri{F32.neg(2.19), 1.11, F32.neg(1.86), F32.neg(2.18), 1.46, F32.neg(2.04), F32.neg(2.11), 1.33, F32.neg(1.85), 0.08, 0.32, 0.11, 0.05} <> (Tri{F32.neg(2.19), 1.11, F32.neg(1.86), F32.neg(2.31), 1.29, F32.neg(1.94), F32.neg(2.18), 1.46, F32.neg(2.04), 0.24, 0.56, 0.19, 0.05} <> (Tri{F32.neg(2.19), 1.11, F32.neg(1.86), F32.neg(2.18), 1.46, F32.neg(2.04), F32.neg(2.05), 1.28, F32.neg(1.96), 0.24, 0.56, 0.19, 0.05} <> (Tri{F32.neg(2.19), 1.11, F32.neg(1.86), F32.neg(2.24), 1.34, F32.neg(1.84), F32.neg(2.18), 1.46, F32.neg(2.04), 0.15, 0.46, 0.14, 0.05} <> (Tri{F32.neg(2.19), 1.11, F32.neg(1.86), F32.neg(2.18), 1.46, F32.neg(2.04), F32.neg(2.13), 1.23, F32.neg(2.05), 0.15, 0.46, 0.14, 0.05} <> (Tri{F32.neg(2.43), 1.19, F32.neg(1.76), F32.neg(2.45), 1.42, F32.neg(1.70), F32.neg(2.62), 1.54, F32.neg(1.82), 0.10, 0.36, 0.12, 0.05} <> (Tri{F32.neg(2.43), 1.19, F32.neg(1.76), F32.neg(2.62), 1.54, F32.neg(1.82), F32.neg(2.60), 1.31, F32.neg(1.88), 0.10, 0.36, 0.12, 0.05} <> (Tri{F32.neg(2.43), 1.19, F32.neg(1.76), F32.neg(2.41), 1.42, F32.neg(1.82), F32.neg(2.62), 1.54, F32.neg(1.82), 0.12, 0.40, 0.13, 0.05} <> (Tri{F32.neg(2.43), 1.19, F32.neg(1.76), F32.neg(2.62), 1.54, F32.neg(1.82), F32.neg(2.64), 1.31, F32.neg(1.75), 0.12, 0.40, 0.13, 0.05} <> (Tri{F32.neg(2.43), 1.19, F32.neg(1.76), F32.neg(2.49), 1.37, F32.neg(1.91), F32.neg(2.62), 1.54, F32.neg(1.82), 0.20, 0.52, 0.17, 0.05} <> (Tri{F32.neg(2.43), 1.19, F32.neg(1.76), F32.neg(2.62), 1.54, F32.neg(1.82), F32.neg(2.56), 1.37, F32.neg(1.66), 0.20, 0.52, 0.17, 0.05} <> (Tri{F32.neg(2.08), 0.86, F32.neg(1.52), F32.neg(2.06), 1.04, F32.neg(1.50), F32.neg(2.16), 1.13, F32.neg(1.63), 0.08, 0.32, 0.11, 0.05} <> (Tri{F32.neg(2.08), 0.86, F32.neg(1.52), F32.neg(2.16), 1.13, F32.neg(1.63), F32.neg(2.18), 0.95, F32.neg(1.64), 0.08, 0.32, 0.11, 0.05} <> (Tri{F32.neg(2.08), 0.86, F32.neg(1.52), F32.neg(2.04), 0.99, F32.neg(1.64), F32.neg(2.16), 1.13, F32.neg(1.63), 0.24, 0.56, 0.19, 0.05} <> (Tri{F32.neg(2.08), 0.86, F32.neg(1.52), F32.neg(2.16), 1.13, F32.neg(1.63), F32.neg(2.20), 1.00, F32.neg(1.51), 0.24, 0.56, 0.19, 0.05} <> (Tri{F32.neg(2.55), 1.23, F32.neg(1.44), F32.neg(2.72), 1.40, F32.neg(1.41), F32.neg(2.70), 1.58, F32.neg(1.56), 0.15, 0.46, 0.14, 0.05} <> (Tri{F32.neg(2.55), 1.23, F32.neg(1.44), F32.neg(2.70), 1.58, F32.neg(1.56), F32.neg(2.53), 1.41, F32.neg(1.59), 0.15, 0.46, 0.14, 0.05} <> (Tri{F32.neg(2.55), 1.23, F32.neg(1.44), F32.neg(2.60), 1.45, F32.neg(1.39), F32.neg(2.70), 1.58, F32.neg(1.56), 0.10, 0.36, 0.12, 0.05} <> (Tri{F32.neg(2.55), 1.23, F32.neg(1.44), F32.neg(2.70), 1.58, F32.neg(1.56), F32.neg(2.64), 1.35, F32.neg(1.62), 0.10, 0.36, 0.12, 0.05} <> (Tri{F32.neg(2.55), 1.23, F32.neg(1.44), F32.neg(2.51), 1.46, F32.neg(1.48), F32.neg(2.70), 1.58, F32.neg(1.56), 0.12, 0.40, 0.13, 0.05} <> (Tri{F32.neg(2.55), 1.23, F32.neg(1.44), F32.neg(2.70), 1.58, F32.neg(1.56), F32.neg(2.74), 1.35, F32.neg(1.53), 0.12, 0.40, 0.13, 0.05} <> (Tri{F32.neg(2.62), 1.31, F32.neg(1.22), F32.neg(2.63), 1.55, F32.neg(1.26), F32.neg(2.80), 1.66, F32.neg(1.14), 0.20, 0.52, 0.17, 0.05} <> (Tri{F32.neg(2.62), 1.31, F32.neg(1.22), F32.neg(2.80), 1.66, F32.neg(1.14), F32.neg(2.79), 1.43, F32.neg(1.10), 0.20, 0.52, 0.17, 0.05} <> (Tri{F32.neg(2.62), 1.31, F32.neg(1.22), F32.neg(2.74), 1.50, F32.neg(1.31), F32.neg(2.80), 1.66, F32.neg(1.14), 0.08, 0.32, 0.11, 0.05} <> (Tri{F32.neg(2.62), 1.31, F32.neg(1.22), F32.neg(2.80), 1.66, F32.neg(1.14), F32.neg(2.68), 1.47, F32.neg(1.05), 0.08, 0.32, 0.11, 0.05} <> (Tri{F32.neg(2.62), 1.31, F32.neg(1.22), F32.neg(2.82), 1.44, F32.neg(1.23), F32.neg(2.80), 1.66, F32.neg(1.14), 0.24, 0.56, 0.19, 0.05} <> (Tri{F32.neg(2.62), 1.31, F32.neg(1.22), F32.neg(2.80), 1.66, F32.neg(1.14), F32.neg(2.60), 1.53, F32.neg(1.13), 0.24, 0.56, 0.19, 0.05} <> (Tri{F32.neg(2.21), 0.96, F32.neg(1.29), F32.neg(2.23), 1.11, F32.neg(1.39), F32.neg(2.33), 1.24, F32.neg(1.31), 0.15, 0.46, 0.14, 0.05} <> (Tri{F32.neg(2.21), 0.96, F32.neg(1.29), F32.neg(2.33), 1.24, F32.neg(1.31), F32.neg(2.31), 1.09, F32.neg(1.21), 0.15, 0.46, 0.14, 0.05} <> (Tri{F32.neg(2.21), 0.96, F32.neg(1.29), F32.neg(2.35), 1.06, F32.neg(1.35), F32.neg(2.33), 1.24, F32.neg(1.31), 0.10, 0.36, 0.12, 0.05} <> (Tri{F32.neg(2.21), 0.96, F32.neg(1.29), F32.neg(2.33), 1.24, F32.neg(1.31), F32.neg(2.19), 1.14, F32.neg(1.26), 0.10, 0.36, 0.12, 0.05} <> (Tri{F32.neg(2.45), 1.37, F32.neg(0.92), F32.neg(2.48), 1.58, F32.neg(0.82), F32.neg(2.66), 1.72, F32.neg(0.90), 0.12, 0.40, 0.13, 0.05} <> (Tri{F32.neg(2.45), 1.37, F32.neg(0.92), F32.neg(2.66), 1.72, F32.neg(0.90), F32.neg(2.63), 1.50, F32.neg(1.01), 0.12, 0.40, 0.13, 0.05} <> (Tri{F32.neg(2.45), 1.37, F32.neg(0.92), F32.neg(2.45), 1.61, F32.neg(0.94), F32.neg(2.66), 1.72, F32.neg(0.90), 0.20, 0.52, 0.17, 0.05} <> (Tri{F32.neg(2.45), 1.37, F32.neg(0.92), F32.neg(2.66), 1.72, F32.neg(0.90), F32.neg(2.66), 1.48, F32.neg(0.88), 0.20, 0.52, 0.17, 0.05} <> (Tri{F32.neg(2.45), 1.37, F32.neg(0.92), F32.neg(2.52), 1.57, F32.neg(1.04), F32.neg(2.66), 1.72, F32.neg(0.90), 0.08, 0.32, 0.11, 0.05} <> (Tri{F32.neg(2.45), 1.37, F32.neg(0.92), F32.neg(2.66), 1.72, F32.neg(0.90), F32.neg(2.59), 1.52, F32.neg(0.79), 0.08, 0.32, 0.11, 0.05} <> (Tri{F32.neg(2.30), 1.45, F32.neg(0.73), F32.neg(2.42), 1.65, F32.neg(0.73), F32.neg(2.34), 1.81, F32.neg(0.56), 0.24, 0.56, 0.19, 0.05} <> (Tri{F32.neg(2.30), 1.45, F32.neg(0.73), F32.neg(2.34), 1.81, F32.neg(0.56), F32.neg(2.22), 1.60, F32.neg(0.57), 0.24, 0.56, 0.19, 0.05} <> (Tri{F32.neg(2.30), 1.45, F32.neg(0.73), F32.neg(2.44), 1.60, F32.neg(0.61), F32.neg(2.34), 1.81, F32.neg(0.56), 0.15, 0.46, 0.14, 0.05} <> (Tri{F32.neg(2.30), 1.45, F32.neg(0.73), F32.neg(2.34), 1.81, F32.neg(0.56), F32.neg(2.20), 1.66, F32.neg(0.68), 0.15, 0.46, 0.14, 0.05} <> (Tri{F32.neg(2.30), 1.45, F32.neg(0.73), F32.neg(2.34), 1.57, F32.neg(0.53), F32.neg(2.34), 1.81, F32.neg(0.56), 0.10, 0.36, 0.12, 0.05} <> (Tri{F32.neg(2.30), 1.45, F32.neg(0.73), F32.neg(2.34), 1.81, F32.neg(0.56), F32.neg(2.29), 1.68, F32.neg(0.76), 0.10, 0.36, 0.12, 0.05} <> (Tri{F32.neg(2.11), 1.09, F32.neg(1.06), F32.neg(2.22), 1.23, F32.neg(1.10), F32.neg(2.20), 1.37, F32.neg(0.98), 0.12, 0.40, 0.13, 0.05} <> (Tri{F32.neg(2.11), 1.09, F32.neg(1.06), F32.neg(2.20), 1.37, F32.neg(0.98), F32.neg(2.09), 1.23, F32.neg(0.94), 0.12, 0.40, 0.13, 0.05} <> (Tri{F32.neg(2.11), 1.09, F32.neg(1.06), F32.neg(2.23), 1.19, F32.neg(0.96), F32.neg(2.20), 1.37, F32.neg(0.98), 0.20, 0.52, 0.17, 0.05} <> (Tri{F32.neg(2.11), 1.09, F32.neg(1.06), F32.neg(2.20), 1.37, F32.neg(0.98), F32.neg(2.08), 1.27, F32.neg(1.08), 0.20, 0.52, 0.17, 0.05} <> (Tri{F32.neg(1.76), 1.51, F32.neg(0.75), F32.neg(1.74), 1.74, F32.neg(0.78), F32.neg(1.79), 1.86, F32.neg(0.58), 0.08, 0.32, 0.11, 0.05} <> (Tri{F32.neg(1.76), 1.51, F32.neg(0.75), F32.neg(1.79), 1.86, F32.neg(0.58), F32.neg(1.80), 1.63, F32.neg(0.55), 0.08, 0.32, 0.11, 0.05} <> (Tri{F32.neg(1.76), 1.51, F32.neg(0.75), F32.neg(1.87), 1.72, F32.neg(0.75), F32.neg(1.79), 1.86, F32.neg(0.58), 0.24, 0.56, 0.19, 0.05} <> (Tri{F32.neg(1.76), 1.51, F32.neg(0.75), F32.neg(1.79), 1.86, F32.neg(0.58), F32.neg(1.68), 1.65, F32.neg(0.58), 0.24, 0.56, 0.19, 0.05} <> (Tri{F32.neg(1.76), 1.51, F32.neg(0.75), F32.neg(1.90), 1.66, F32.neg(0.64), F32.neg(1.79), 1.86, F32.neg(0.58), 0.15, 0.46, 0.14, 0.05} <> (Tri{F32.neg(1.76), 1.51, F32.neg(0.75), F32.neg(1.79), 1.86, F32.neg(0.58), F32.neg(1.65), 1.71, F32.neg(0.69), 0.15, 0.46, 0.14, 0.05} <> (Tri{F32.neg(1.50), 1.59, F32.neg(0.84), F32.neg(1.43), 1.75, F32.neg(0.67), F32.neg(1.32), 1.94, F32.neg(0.76), 0.10, 0.36, 0.12, 0.05} <> (Tri{F32.neg(1.50), 1.59, F32.neg(0.84), F32.neg(1.32), 1.94, F32.neg(0.76), F32.neg(1.40), 1.79, F32.neg(0.93), 0.10, 0.36, 0.12, 0.05} <> (Tri{F32.neg(1.50), 1.59, F32.neg(0.84), F32.neg(1.32), 1.70, F32.neg(0.73), F32.neg(1.32), 1.94, F32.neg(0.76), 0.12, 0.40, 0.13, 0.05} <> (Tri{F32.neg(1.50), 1.59, F32.neg(0.84), F32.neg(1.32), 1.94, F32.neg(0.76), F32.neg(1.50), 1.83, F32.neg(0.87), 0.12, 0.40, 0.13, 0.05} <> (Tri{F32.neg(1.50), 1.59, F32.neg(0.84), F32.neg(1.31), 1.72, F32.neg(0.86), F32.neg(1.32), 1.94, F32.neg(0.76), 0.20, 0.52, 0.17, 0.05} <> (Tri{F32.neg(1.50), 1.59, F32.neg(0.84), F32.neg(1.32), 1.94, F32.neg(0.76), F32.neg(1.52), 1.81, F32.neg(0.74), 0.20, 0.52, 0.17, 0.05} <> (Tri{F32.neg(1.79), 1.22, F32.neg(1.05), F32.neg(1.87), 1.37, F32.neg(0.97), F32.neg(1.75), 1.51, F32.neg(0.97), 0.08, 0.32, 0.11, 0.05} <> (Tri{F32.neg(1.79), 1.22, F32.neg(1.05), F32.neg(1.75), 1.51, F32.neg(0.97), F32.neg(1.68), 1.36, F32.neg(1.05), 0.08, 0.32, 0.11, 0.05} <> (Tri{F32.neg(1.79), 1.22, F32.neg(1.05), F32.neg(1.74), 1.33, F32.neg(0.92), F32.neg(1.75), 1.51, F32.neg(0.97), 0.24, 0.56, 0.19, 0.05} <> (Tri{F32.neg(1.79), 1.22, F32.neg(1.05), F32.neg(1.75), 1.51, F32.neg(0.97), F32.neg(1.81), 1.39, F32.neg(1.10), 0.24, 0.56, 0.19, 0.05} <> (Tri{F32.neg(1.91), 1.27, F32.neg(1.25), F32.neg(1.93), 1.46, F32.neg(1.39), F32.neg(1.89), 1.65, F32.neg(1.25), 0.15, 0.46, 0.14, 0.05} <> (Tri{F32.neg(1.91), 1.27, F32.neg(1.25), F32.neg(1.89), 1.65, F32.neg(1.25), F32.neg(1.87), 1.46, F32.neg(1.11), 0.15, 0.46, 0.14, 0.05} <> (Tri{F32.neg(1.91), 1.27, F32.neg(1.25), F32.neg(2.03), 1.47, F32.neg(1.29), F32.neg(1.89), 1.65, F32.neg(1.25), 0.10, 0.36, 0.12, 0.05} <> (Tri{F32.neg(1.91), 1.27, F32.neg(1.25), F32.neg(1.89), 1.65, F32.neg(1.25), F32.neg(1.77), 1.45, F32.neg(1.21), 0.10, 0.36, 0.12, 0.05} <> (Tri{F32.neg(1.91), 1.27, F32.neg(1.25), F32.neg(2.00), 1.46, F32.neg(1.16), F32.neg(1.89), 1.65, F32.neg(1.25), 0.12, 0.40, 0.13, 0.05} <> (Tri{F32.neg(1.91), 1.27, F32.neg(1.25), F32.neg(1.89), 1.65, F32.neg(1.25), F32.neg(1.80), 1.46, F32.neg(1.34), 0.12, 0.40, 0.13, 0.05} <> (Nil{}))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))
 
-# Ground sphere beside the cluster of spheres, frustums, and leaves.
-def scene() -> Knot:
-  join(
-    fold_tree(
-      32n,
-      List.append(&2, Knot,
-        sphere_row(),
-        List.append(&2, Knot, beams_of(branches()), blades_of(leaves())))),
-    ground_tip())
+# Wind is an 8 by 8 incompressible fluid in the horizontal plane: semi-Lagrangian
+# advection, one diffusion pass, then a Jacobi pressure projection. The west edge
+# is the inlet. Each branch is a beam with lumped mass and bending stiffness
+# 3 E I / L^3. Drag is 1/2 rho |v_rel| v_rel on the projected area, and the
+# canopy pushes that momentum back into the cell it occupies. Leaves are light
+# plates pinned to the twig, so the free corners follow the local wind.
+
+type Joint is Data:
+  Joint{parent: U32, x: F32, y: F32, z: F32, k: F32, mass: F32, damp: F32, area: F32, fixed: U32}
+
+type Flex is Data:
+  Flex{x: F32, y: F32, z: F32, vx: F32, vy: F32, vz: F32}
+
+type Bone is Data:
+  Bone{a: U32, b: U32}
+
+type Advance is Data:
+  Advance{flex: Flex, at: Vec3}
+
+type Solved is Data:
+  Solved{flex: List<&2, Flex>, at: List<&2, Vec3>}
+
+type Wind is Data:
+  Wind{t: F32, clock: F32, flow: List<&2, Vec3>, joints: List<&2, Joint>, flex: List<&2, Flex>, at: List<&2, Vec3>, anchors: List<&2, U32>}
+
+def joints() -> List<&2, Joint>:
+  Joint{0, F32.neg(1.90000), F32.neg(0.02000), F32.neg(1.25000), 40.0000, 2.0000, 20.0000, 0.02000, 1} <> (Joint{0, F32.neg(1.90000), 0.46000, F32.neg(1.25000), 4.0229, 12.2953, 11.9561, 0.10752, 0} <> (Joint{1, F32.neg(1.90000), 0.92000, F32.neg(1.25000), 1.6000, 4.6027, 4.6134, 0.06440, 0} <> (Joint{2, F32.neg(1.90000), 1.36000, F32.neg(1.25000), 1.6000, 1.2974, 2.4493, 0.03344, 0} <> (Joint{1, F32.neg(1.87000), 0.36000, F32.neg(1.13000), 6.9098, 1.0186, 4.5100, 0.01781, 0} <> (Joint{4, F32.neg(1.80000), 0.68000, F32.neg(0.76000), 1.6000, 0.9082, 2.0493, 0.02965, 0} <> (Joint{5, F32.neg(1.92000), 0.84000, F32.neg(0.53000), 1.6000, 0.4880, 1.5021, 0.01707, 0} <> (Joint{5, F32.neg(1.55000), 0.92000, F32.neg(0.57000), 1.6000, 0.6327, 1.7105, 0.02213, 0} <> (Joint{1, F32.neg(1.80000), 0.48000, F32.neg(1.20000), 13.0554, 0.6033, 4.7708, 0.01200, 0} <> (Joint{8, F32.neg(1.41000), 0.86000, F32.neg(0.99000), 1.6000, 1.0726, 2.2270, 0.03502, 0} <> (Joint{9, F32.neg(1.28000), 1.02000, F32.neg(0.76000), 1.6000, 0.4945, 1.5121, 0.01730, 0} <> (Joint{9, F32.neg(1.08000), 1.10000, F32.neg(1.03000), 1.6000, 0.6564, 1.7422, 0.02296, 0} <> (Joint{1, F32.neg(1.81000), 0.56000, F32.neg(1.30000), 4.6664, 0.6474, 2.9549, 0.01349, 0} <> (Joint{12, F32.neg(1.39000), 0.90000, F32.neg(1.52000), 1.6000, 1.0723, 2.2267, 0.03501, 0} <> (Joint{13, F32.neg(1.09000), 1.06000, F32.neg(1.49000), 1.6000, 0.5464, 1.5896, 0.01911, 0} <> (Joint{13, F32.neg(1.24000), 1.14000, F32.neg(1.78000), 1.6000, 0.6153, 1.6867, 0.02152, 0} <> (Joint{1, F32.neg(1.88000), 0.64000, F32.neg(1.34000), 1.6000, 0.7995, 1.9228, 0.01780, 0} <> (Joint{16, F32.neg(1.78000), 1.06000, F32.neg(1.80000), 1.6000, 1.1594, 2.3154, 0.03785, 0} <> (Joint{17, F32.neg(1.56000), 1.22000, F32.neg(1.97000), 1.6000, 0.5136, 1.5410, 0.01796, 0} <> (Joint{17, F32.neg(1.92000), 1.30000, F32.neg(2.06000), 1.6000, 0.6092, 1.6784, 0.02131, 0} <> (Joint{2, F32.neg(1.95000), 0.74000, F32.neg(1.32000), 1.6000, 0.6518, 1.7361, 0.01596, 0} <> (Joint{20, F32.neg(2.19000), 1.10000, F32.neg(1.68000), 1.6000, 1.0344, 2.1870, 0.03377, 0} <> (Joint{21, F32.neg(2.18000), 1.26000, F32.neg(1.94000), 1.6000, 0.4890, 1.5037, 0.01711, 0} <> (Joint{21, F32.neg(2.51000), 1.34000, F32.neg(1.78000), 1.6000, 0.6601, 1.7471, 0.02309, 0} <> (Joint{2, F32.neg(1.98000), 0.82000, F32.neg(1.26000), 3.4151, 0.4500, 2.1075, 0.01200, 0} <> (Joint{24, F32.neg(2.40000), 1.22000, F32.neg(1.32000), 1.6000, 1.0716, 2.2260, 0.03499, 0} <> (Joint{25, F32.neg(2.61000), 1.38000, F32.neg(1.50000), 1.6000, 0.5116, 1.5380, 0.01789, 0} <> (Joint{25, F32.neg(2.70000), 1.46000, F32.neg(1.19000), 1.6000, 0.6493, 1.7328, 0.02271, 0} <> (Joint{2, F32.neg(1.95000), 0.92000, F32.neg(1.20000), 20.4728, 0.4500, 5.1599, 0.01200, 0} <> (Joint{28, F32.neg(2.24000), 1.36000, F32.neg(0.94000), 1.6000, 1.0800, 2.2347, 0.03526, 0} <> (Joint{29, F32.neg(2.54000), 1.52000, F32.neg(0.91000), 1.6000, 0.5464, 1.5896, 0.01911, 0} <> (Joint{29, F32.neg(2.32000), 1.60000, F32.neg(0.66000), 1.6000, 0.6041, 1.6714, 0.02113, 0} <> (Joint{2, F32.neg(1.87000), 1.04000, F32.neg(1.20000), 3.0479, 0.4500, 1.9909, 0.01200, 0} <> (Joint{32, F32.neg(1.73000), 1.50000, F32.neg(0.93000), 1.6000, 1.0135, 2.1648, 0.03309, 0} <> (Joint{33, F32.neg(1.77000), 1.66000, F32.neg(0.68000), 1.6000, 0.4795, 1.4890, 0.01677, 0} <> (Joint{33, F32.neg(1.43000), 1.74000, F32.neg(0.80000), 1.6000, 0.6493, 1.7328, 0.02271, 0} <> Nil{})))))))))))))))))))))))))))))))))))
+
+def bones() -> List<&2, Bone>:
+  Bone{0, 1} <> (Bone{1, 2} <> (Bone{2, 3} <> (Bone{4, 5} <> (Bone{5, 6} <> (Bone{5, 7} <> (Bone{8, 9} <> (Bone{9, 10} <> (Bone{9, 11} <> (Bone{12, 13} <> (Bone{13, 14} <> (Bone{13, 15} <> (Bone{16, 17} <> (Bone{17, 18} <> (Bone{17, 19} <> (Bone{20, 21} <> (Bone{21, 22} <> (Bone{21, 23} <> (Bone{24, 25} <> (Bone{25, 26} <> (Bone{25, 27} <> (Bone{28, 29} <> (Bone{29, 30} <> (Bone{29, 31} <> (Bone{32, 33} <> (Bone{33, 34} <> (Bone{33, 35} <> Nil{}))))))))))))))))))))))))))
+
+def fill_v(n: Nat, +v: Vec3) -> List<&2, Vec3>:
+  match n:
+    case 0n:
+      Nil{}
+    case 1n+p:
+      v <> fill_v(p, v)
+
+def fill_f(n: Nat, +v: F32) -> List<&2, F32>:
+  match n:
+    case 0n:
+      Nil{}
+    case 1n+p:
+      v <> fill_f(p, v)
+
+def fill_flex(n: Nat) -> List<&2, Flex>:
+  match n:
+    case 0n:
+      Nil{}
+    case 1n+p:
+      Flex{0.0, 0.0, 0.0, 0.0, 0.0, 0.0} <> fill_flex(p)
+
+def vec_at(xs: List<&2, Vec3>, +n: U32) -> Vec3:
+  match xs:
+    case Nil{}:
+      V3{0.0, 0.0, 0.0}
+    case h <> t:
+      Bool.pick(Vec3, U32.is_eq(n, 0), h, vec_at(t, U32.sub(n, 1)))
+
+def at_f(xs: List<&2, F32>, +n: U32) -> F32:
+  match xs:
+    case Nil{}:
+      0.0
+    case h <> t:
+      pick_f(U32.is_eq(n, 0), h, at_f(t, U32.sub(n, 1)))
+
+def u32_at(xs: List<&2, U32>, +n: U32) -> U32:
+  match xs:
+    case Nil{}:
+      0
+    case h <> t:
+      Bool.pick(U32, U32.is_eq(n, 0), h, u32_at(t, U32.sub(n, 1)))
+
+def gidx(i: U32, k: U32) -> U32:
+  U32.add(i, U32.mul(k, 8))
+
+def cell_i(+x: F32) -> U32:
+  F32.to_u32(F32.clamp(((x + 3.30 : F32) / 0.35 : F32), 0.0, 7.0))
+
+def cell_k(+z: F32) -> U32:
+  F32.to_u32(F32.clamp(((z + 2.60 : F32) / 0.35 : F32), 0.0, 7.0))
+
+def i_west(+i: U32) -> U32:
+  Bool.pick(U32, U32.is_eq(i, 0), 0, U32.sub(i, 1))
+
+def i_east(i: U32) -> U32:
+  U32.min(U32.add(i, 1), 7)
+
+def k_south(+k: U32) -> U32:
+  Bool.pick(U32, U32.is_eq(k, 0), 0, U32.sub(k, 1))
+
+def k_north(k: U32) -> U32:
+  U32.min(U32.add(k, 1), 7)
+
+def comp_x(v: Vec3) -> F32:
+  match v:
+    case V3{x, y, z}:
+      x
+
+def comp_y(v: Vec3) -> F32:
+  match v:
+    case V3{x, y, z}:
+      y
+
+def comp_z(v: Vec3) -> F32:
+  match v:
+    case V3{x, y, z}:
+      z
+
+def at_ik(+src: List<&2, Vec3>, i: U32, k: U32) -> Vec3:
+  vec_at(src, gidx(i, k))
+
+def joint_at(js: List<&2, Joint>, +n: U32) -> Joint:
+  match js:
+    case Nil{}:
+      Joint{0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 0.01, 1}
+    case h <> t:
+      Bool.pick(Joint, U32.is_eq(n, 0), h, joint_at(t, U32.sub(n, 1)))
+
+def joint_parent(js: List<&2, Joint>, +n: U32) -> U32:
+  match js:
+    case Nil{}:
+      0
+    case Joint{parent, x, y, z, k, mass, damp, area, fixed} <> t:
+      Bool.pick(U32, U32.is_eq(n, 0), parent, joint_parent(t, U32.sub(n, 1)))
+
+def joint_fixed(js: List<&2, Joint>, +n: U32) -> U32:
+  match js:
+    case Nil{}:
+      1
+    case Joint{parent, x, y, z, k, mass, damp, area, fixed} <> t:
+      Bool.pick(U32, U32.is_eq(n, 0), fixed, joint_fixed(t, U32.sub(n, 1)))
+
+def joint_xyz(js: List<&2, Joint>, +n: U32) -> Vec3:
+  match js:
+    case Nil{}:
+      V3{0.0, 0.0, 0.0}
+    case Joint{parent, x, y, z, k, mass, damp, area, fixed} <> t:
+      Bool.pick(Vec3, U32.is_eq(n, 0), V3{x, y, z}, joint_xyz(t, U32.sub(n, 1)))
+
+def flex_at(xs: List<&2, Flex>, +n: U32) -> Flex:
+  match xs:
+    case Nil{}:
+      Flex{0.0, 0.0, 0.0, 0.0, 0.0, 0.0}
+    case h <> t:
+      Bool.pick(Flex, U32.is_eq(n, 0), h, flex_at(t, U32.sub(n, 1)))
+
+def flex_e(xs: List<&2, Flex>, +n: U32) -> Vec3:
+  match xs:
+    case Nil{}:
+      V3{0.0, 0.0, 0.0}
+    case Flex{x, y, z, vx, vy, vz} <> t:
+      Bool.pick(Vec3, U32.is_eq(n, 0), V3{x, y, z}, flex_e(t, U32.sub(n, 1)))
+
+def flex_v(xs: List<&2, Flex>, +n: U32) -> Vec3:
+  match xs:
+    case Nil{}:
+      V3{0.0, 0.0, 0.0}
+    case Flex{x, y, z, vx, vy, vz} <> t:
+      Bool.pick(Vec3, U32.is_eq(n, 0), V3{vx, vy, vz}, flex_v(t, U32.sub(n, 1)))
+
+def bone_a(bs: List<&2, Bone>, +n: U32) -> U32:
+  match bs:
+    case Nil{}:
+      0
+    case Bone{a, b} <> t:
+      Bool.pick(U32, U32.is_eq(n, 0), a, bone_a(t, U32.sub(n, 1)))
+
+def bone_b(bs: List<&2, Bone>, +n: U32) -> U32:
+  match bs:
+    case Nil{}:
+      0
+    case Bone{a, b} <> t:
+      Bool.pick(U32, U32.is_eq(n, 0), b, bone_b(t, U32.sub(n, 1)))
+
+def add3(a: Vec3, b: Vec3) -> Vec3:
+  match a b:
+    case V3{ax, ay, az} V3{bx, by, bz}:
+      V3{(ax + bx : F32), (ay + by : F32), (az + bz : F32)}
+
+def sub3(a: Vec3, b: Vec3) -> Vec3:
+  match a b:
+    case V3{ax, ay, az} V3{bx, by, bz}:
+      V3{(ax - bx : F32), (ay - by : F32), (az - bz : F32)}
+
+def chain_u(fuel: Nat, hold: Bool, +joints: List<&2, Joint>, +flexes: List<&2, Flex>, +i: U32) -> Vec3:
+  match fuel hold:
+    case 0n True{}:
+      V3{0.0, 0.0, 0.0}
+    case 0n False{}:
+      V3{0.0, 0.0, 0.0}
+    case 1n+p True{}:
+      V3{0.0, 0.0, 0.0}
+    case 1n+p False{}:
+      +par = joint_parent(joints, i)
+      add3(flex_e(flexes, i), chain_u(p, U32.is_eq(joint_fixed(joints, par), 1), joints, flexes, par))
+
+def gust_vec(+t: F32) -> Vec3:
+  +s = (2.2 + (F32.sin((t * 0.80 : F32)) * 1.6 : F32) + (F32.sin((t * 1.70 : F32)) * 0.7 : F32) : F32)
+  +z = (F32.sin((t * 0.45 : F32)) * 1.1 : F32)
+  V3{s, (F32.sin((t * 1.30 : F32)) * 0.35 : F32), z}
+
+def parent_vel(hold: Bool, +flexes: List<&2, Flex>, +parent: U32) -> Vec3:
+  match hold:
+    case True{}:
+      V3{0.0, 0.0, 0.0}
+    case False{}:
+      flex_v(flexes, parent)
+
+def limit_over(+x: F32, +y: F32, +z: F32, +vx: F32, +vy: F32, +vz: F32, +len: F32, over: Bool) -> Flex:
+  match over:
+    case False{}:
+      Flex{x, y, z, vx, vy, vz}
+    case True{}:
+      +s = (0.26 / len : F32)
+      Flex{(x * s : F32), (y * s : F32), (z * s : F32), 0.0, 0.0, 0.0}
+
+def limit_flex(+x: F32, +y: F32, +z: F32, +vx: F32, +vy: F32, +vz: F32) -> Flex:
+  +len = len3(x, y, z)
+  limit_over(x, y, z, vx, vy, vz, len, (len > 0.26 : F32))
+
+def bend_step(
+  +ex: F32, +ey: F32, +ez: F32, +vx: F32, +vy: F32, +vz: F32,
+  +fx: F32, +fy: F32, +fz: F32, +k: F32, +mass: F32, +damp: F32, +dt: F32
+) -> Flex:
+  +den = (1.0 + ((damp * dt) / mass : F32) : F32)
+  +nvx = (((vx + ((((fx - (k * ex : F32)) / mass : F32) * dt : F32) : F32) : F32) / den) : F32)
+  +nvy = (((vy + ((((fy - (k * ey : F32)) / mass : F32) * dt : F32) : F32) : F32) / den) : F32)
+  +nvz = (((vz + ((((fz - (k * ez : F32)) / mass : F32) * dt : F32) : F32) : F32) / den) : F32)
+  limit_flex((ex + (nvx * dt) : F32), (ey + (nvy * dt) : F32), (ez + (nvz * dt) : F32), nvx, nvy, nvz)
+
+def posed(f: Flex, +x: F32, +y: F32, +z: F32, +ux: F32, +uy: F32, +uz: F32) -> Advance:
+  match f:
+    case Flex{+ex, +ey, +ez, vx, vy, vz}:
+      Advance{
+        Flex{ex, ey, ez, vx, vy, vz},
+        V3{(x + (ux + ex : F32) : F32), (y + (uy + ey : F32) : F32), (z + (uz + ez : F32) : F32)}}
+
+def take_force(
+  force: Vec3, +x: F32, +y: F32, +z: F32, +ux: F32, +uy: F32, +uz: F32,
+  +ex: F32, +ey: F32, +ez: F32, +vx: F32, +vy: F32, +vz: F32,
+  +k: F32, +mass: F32, +damp: F32, +dt: F32
+) -> Advance:
+  match force:
+    case V3{fx, fy, fz}:
+      posed(
+        bend_step(ex, ey, ez, vx, vy, vz, fx, fy, fz, k, mass, damp, dt),
+        x, y, z, ux, uy, uz)
+
+def drag_of(
+  w: Vec3, +fac: F32, +area: F32, +x: F32, +y: F32, +z: F32,
+  +ux: F32, +uy: F32, +uz: F32, +ex: F32, +ey: F32, +ez: F32,
+  +vx: F32, +vy: F32, +vz: F32, +pvx: F32, +pvy: F32, +pvz: F32,
+  +k: F32, +mass: F32, +damp: F32, +dt: F32
+) -> Advance:
+  match w:
+    case V3{wx, wy, wz}:
+      +rx = ((wx * fac) - (vx + pvx : F32) : F32)
+      +ry = ((wy * fac) - (vy + pvy : F32) : F32)
+      +rz = ((wz * fac) - (vz + pvz : F32) : F32)
+      +scale = (2.4 * area * len3(rx, ry, rz) : F32)
+      take_force(V3{(rx * scale : F32), (ry * scale : F32), (rz * scale : F32)}, x, y, z, ux, uy, uz, ex, ey, ez, vx, vy, vz, k, mass, damp, dt)
+
+def with_wind(
+  up: Vec3, pv: Vec3, +x: F32, +y: F32, +z: F32, +k: F32, +mass: F32, +damp: F32, +area: F32,
+  +ex: F32, +ey: F32, +ez: F32, +vx: F32, +vy: F32, +vz: F32,
+  +flow: List<&2, Vec3>, +dt: F32
+) -> Advance:
+  match up pv:
+    case V3{+ux, +uy, +uz} V3{pvx, pvy, pvz}:
+      +px = (x + (ux + ex : F32) : F32)
+      +py = (y + (uy + ey : F32) : F32)
+      +pz = (z + (uz + ez : F32) : F32)
+      +fac = (0.35 + (0.65 * F32.clamp((py / 1.50 : F32), 0.0, 1.0) : F32) : F32)
+      drag_of(at_ik(flow, cell_i(px), cell_k(pz)), fac, area, x, y, z, ux, uy, uz, ex, ey, ez, vx, vy, vz, pvx, pvy, pvz, k, mass, damp, dt)
+
+def advance_free(
+  +parent: U32, +x: F32, +y: F32, +z: F32, +k: F32, +mass: F32, +damp: F32, +area: F32,
+  +ex: F32, +ey: F32, +ez: F32, +vx: F32, +vy: F32, +vz: F32,
+  +done: List<&2, Flex>, +allj: List<&2, Joint>, +flow: List<&2, Vec3>, +dt: F32
+) -> Advance:
+  +held = U32.is_eq(joint_fixed(allj, parent), 1)
+  with_wind(chain_u(8n, held, allj, done, parent), parent_vel(held, done, parent), x, y, z, k, mass, damp, area, ex, ey, ez, vx, vy, vz, flow, dt)
+
+def advance_hold(
+  hold: Bool, +parent: U32, +x: F32, +y: F32, +z: F32, +k: F32, +mass: F32, +damp: F32, +area: F32,
+  +ex: F32, +ey: F32, +ez: F32, +vx: F32, +vy: F32, +vz: F32,
+  +done: List<&2, Flex>, +allj: List<&2, Joint>, +flow: List<&2, Vec3>, +dt: F32
+) -> Advance:
+  match hold:
+    case True{}:
+      Advance{Flex{0.0, 0.0, 0.0, 0.0, 0.0, 0.0}, V3{x, y, z}}
+    case False{}:
+      advance_free(parent, x, y, z, k, mass, damp, area, ex, ey, ez, vx, vy, vz, done, allj, flow, dt)
+
+def advance(j: Joint, f: Flex, +done: List<&2, Flex>, +allj: List<&2, Joint>, +flow: List<&2, Vec3>, +dt: F32) -> Advance:
+  match j f:
+    case Joint{parent, x, y, z, k, mass, damp, area, fixed} Flex{ex, ey, ez, vx, vy, vz}:
+      advance_hold(U32.is_eq(fixed, 1), parent, x, y, z, k, mass, damp, area, ex, ey, ez, vx, vy, vz, done, allj, flow, dt)
+
+def append_flex(done: List<&2, Flex>, got: Advance) -> List<&2, Flex>:
+  match got:
+    case Advance{flex, at}:
+      List.append(&2, Flex, done, flex <> Nil{})
+
+def append_at(done: List<&2, Vec3>, got: Advance) -> List<&2, Vec3>:
+  match got:
+    case Advance{flex, at}:
+      List.append(&2, Vec3, done, at <> Nil{})
+
+def solve(
+  n: Nat, +i: U32, +allj: List<&2, Joint>, +old: List<&2, Flex>, +flow: List<&2, Vec3>, +dt: F32,
+  +done_f: List<&2, Flex>, +done_a: List<&2, Vec3>
+) -> Solved:
+  match n:
+    case 0n:
+      Solved{done_f, done_a}
+    case 1n+p:
+      +got = advance(joint_at(allj, i), flex_at(old, i), done_f, allj, flow, dt)
+      solve(p, U32.add(i, 1), allj, old, flow, dt, append_flex(done_f, got), append_at(done_a, got))
+
+def poke(xs: List<&2, Vec3>, +n: U32, +v: Vec3) -> List<&2, Vec3>:
+  match xs:
+    case Nil{}:
+      Nil{}
+    case h <> +t:
+      Bool.pick(List<&2, Vec3>, U32.is_eq(n, 0), v <> t, h <> poke(t, U32.sub(n, 1), v))
+
+def slow_with(+x: F32, +y: F32, +z: F32, f: Flex) -> Vec3:
+  match f:
+    case Flex{ex, ey, ez, vx, vy, vz}:
+      V3{(x * 0.72 + vx * 0.12 : F32), (y * 0.90 : F32), (z * 0.72 + vz * 0.12 : F32)}
+
+def slow_at(v: Vec3, f: Flex) -> Vec3:
+  match v:
+    case V3{x, y, z}:
+      slow_with(x, y, z, f)
+
+def canopy_poke(+flow: List<&2, Vec3>, p: Vec3, f: Flex) -> List<&2, Vec3>:
+  match p:
+    case V3{x, y, z}:
+      +ix = gidx(cell_i(x), cell_k(z))
+      poke(flow, ix, slow_at(vec_at(flow, ix), f))
+
+def canopy(ats: List<&2, Vec3>, +i: U32, +flow: List<&2, Vec3>, +flex: List<&2, Flex>) -> List<&2, Vec3>:
+  match ats:
+    case Nil{}:
+      flow
+    case p <> t:
+      canopy(t, U32.add(i, 1), canopy_poke(flow, p, flex_at(flex, i)), flex)
+
+def advect_back(+src: List<&2, Vec3>, +cx: F32, +cz: F32, +dt: F32, v: Vec3) -> Vec3:
+  match v:
+    case V3{x, y, z}:
+      at_ik(src, cell_i((cx - (x * dt) : F32)), cell_k((cz - (z * dt) : F32)))
+
+def advect_cell(+src: List<&2, Vec3>, +i: U32, +dt: F32) -> Vec3:
+  advect_back(src, (F32.neg(3.30) + ((U32.to_f32(U32.mod(i, 8)) + 0.5 : F32) * 0.35 : F32) : F32), (F32.neg(2.60) + ((U32.to_f32(U32.div(i, 8)) + 0.5 : F32) * 0.35 : F32) : F32), dt, vec_at(src, i))
+
+def advect(n: Nat, +i: U32, +src: List<&2, Vec3>, +dt: F32) -> List<&2, Vec3>:
+  match n:
+    case 0n:
+      Nil{}
+    case 1n+p:
+      advect_cell(src, i, dt) <> advect(p, U32.add(i, 1), src, dt)
+
+def mix_diff(s: Vec3, e: Vec3, w: Vec3, n: Vec3, so: Vec3) -> Vec3:
+  match s e w n so:
+    case V3{sx, sy, sz} V3{ex, ey, ez} V3{wx, wy, wz} V3{nx, ny, nz} V3{ox, oy, oz}:
+      V3{
+        (sx * 0.68 + (ex + wx + nx + ox : F32) * 0.08 : F32),
+        (sy * 0.68 + (ey + wy + ny + oy : F32) * 0.08 : F32),
+        (sz * 0.68 + (ez + wz + nz + oz : F32) * 0.08 : F32)}
+
+def diffuse_cell(+src: List<&2, Vec3>, +i: U32) -> Vec3:
+  +a = U32.mod(i, 8)
+  +c = U32.div(i, 8)
+  +s = at_ik(src, a, c)
+  +e = at_ik(src, i_east(a), c)
+  +w = at_ik(src, i_west(a), c)
+  +n = at_ik(src, a, k_north(c))
+  +so = at_ik(src, a, k_south(c))
+  mix_diff(s, e, w, n, so)
+
+def diffuse(n: Nat, +i: U32, +src: List<&2, Vec3>) -> List<&2, Vec3>:
+  match n:
+    case 0n:
+      Nil{}
+    case 1n+p:
+      diffuse_cell(src, i) <> diffuse(p, U32.add(i, 1), src)
+
+def diverge_cell(+src: List<&2, Vec3>, +i: U32) -> F32:
+  +a = U32.mod(i, 8)
+  +c = U32.div(i, 8)
+  +ue = comp_x(at_ik(src, i_east(a), c))
+  +uw = comp_x(at_ik(src, i_west(a), c))
+  +zn = comp_z(at_ik(src, a, k_north(c)))
+  +zs = comp_z(at_ik(src, a, k_south(c)))
+  (((ue - uw : F32) + (zn - zs : F32) : F32) / 0.70 : F32)
+
+def diverge(n: Nat, +i: U32, +src: List<&2, Vec3>) -> List<&2, F32>:
+  match n:
+    case 0n:
+      Nil{}
+    case 1n+p:
+      diverge_cell(src, i) <> diverge(p, U32.add(i, 1), src)
+
+def jacobi_cell(+prev: List<&2, F32>, +divs: List<&2, F32>, +i: U32) -> F32:
+  +a = U32.mod(i, 8)
+  +c = U32.div(i, 8)
+  +sum = (at_f(prev, gidx(i_east(a), c)) + at_f(prev, gidx(i_west(a), c)) + at_f(prev, gidx(a, k_north(c))) + at_f(prev, gidx(a, k_south(c))) : F32)
+  ((sum - (at_f(divs, i) * 0.1225 : F32) : F32) / 4.0 : F32)
+
+def jacobi(n: Nat, +i: U32, +prev: List<&2, F32>, +divs: List<&2, F32>) -> List<&2, F32>:
+  match n:
+    case 0n:
+      Nil{}
+    case 1n+p:
+      jacobi_cell(prev, divs, i) <> jacobi(p, U32.add(i, 1), prev, divs)
+
+def relax(n: Nat, +prev: List<&2, F32>, +divs: List<&2, F32>) -> List<&2, F32>:
+  match n:
+    case 0n:
+      prev
+    case 1n+k:
+      relax(k, jacobi(64n, 0, prev, divs), divs)
+
+def correct_v(v: Vec3, +gx: F32, +gz: F32) -> Vec3:
+  match v:
+    case V3{x, y, z}:
+      V3{(x - gx : F32), y, (z - gz : F32)}
+
+def correct_cell(+src: List<&2, Vec3>, +press: List<&2, F32>, +i: U32) -> Vec3:
+  +a = U32.mod(i, 8)
+  +c = U32.div(i, 8)
+  +gx = (((at_f(press, gidx(i_east(a), c)) - at_f(press, gidx(i_west(a), c)) : F32) / 0.70) : F32)
+  +gz = (((at_f(press, gidx(a, k_north(c))) - at_f(press, gidx(a, k_south(c))) : F32) / 0.70) : F32)
+  correct_v(at_ik(src, a, c), gx, gz)
+
+def correct(n: Nat, +i: U32, +src: List<&2, Vec3>, +press: List<&2, F32>) -> List<&2, Vec3>:
+  match n:
+    case 0n:
+      Nil{}
+    case 1n+p:
+      correct_cell(src, press, i) <> correct(p, U32.add(i, 1), src, press)
+
+def project(+src: List<&2, Vec3>) -> List<&2, Vec3>:
+  +divs = diverge(64n, 0, src)
+  correct(64n, 0, src, relax(4n, fill_f(64n, 0.0), divs))
+
+def inlet_cell(edge: Bool, +old: Vec3, +t: F32) -> Vec3:
+  match edge:
+    case True{}:
+      gust_vec(t)
+    case False{}:
+      old
+
+def inlet_at(+src: List<&2, Vec3>, +i: U32, +t: F32) -> Vec3:
+  inlet_cell(U32.is_eq(U32.mod(i, 8), 0), vec_at(src, i), t)
+
+def inlet(n: Nat, +i: U32, +src: List<&2, Vec3>, +t: F32) -> List<&2, Vec3>:
+  match n:
+    case 0n:
+      Nil{}
+    case 1n+p:
+      inlet_at(src, i, t) <> inlet(p, U32.add(i, 1), src, t)
+
+def step_flow(+flow: List<&2, Vec3>, +dt: F32, +t: F32) -> List<&2, Vec3>:
+  inlet(64n, 0, project(diffuse(64n, 0, advect(64n, 0, flow, dt))), t)
+
+def rest_at(js: List<&2, Joint>) -> List<&2, Vec3>:
+  match js:
+    case Nil{}:
+      Nil{}
+    case Joint{parent, x, y, z, k, mass, damp, area, fixed} <> t:
+      V3{x, y, z} <> rest_at(t)
+
+def best_joint(js: List<&2, Joint>, +i: U32, best_i: U32, +best_d: F32, +x: F32, +y: F32, +z: F32) -> U32:
+  match js:
+    case Nil{}:
+      best_i
+    case Joint{parent, jx, jy, jz, k, mass, damp, area, fixed} <> t:
+      +d = len3((x - jx : F32), (y - jy : F32), (z - jz : F32))
+      +near = (d < best_d : F32)
+      best_joint(t, U32.add(i, 1), Bool.pick(U32, near, i, best_i), pick_f(near, d, best_d), x, y, z)
+
+def leaf_anchors(ts: List<&2, Tri>, +js: List<&2, Joint>) -> List<&2, U32>:
+  match ts:
+    case Nil{}:
+      Nil{}
+    case Tri{ax, ay, az, bx, by, bz, cx, cy, cz, cr, cg, cb, refl} <> t:
+      best_joint(js, 0, 0, 10000.0, ax, ay, az) <> leaf_anchors(t, js)
+
+def wind_new(+clock: F32) -> Wind:
+  +js = joints()
+  Wind{0.0, clock, fill_v(64n, gust_vec(0.0)), js, fill_flex(36n), rest_at(js), leaf_anchors(leaves(), js)}
+
+def elapsed(+prev: F32, +now: F32) -> F32:
+  F32.clamp(((now - prev) / 1000.0 : F32), 0.012, 0.04)
+
+def gust_pack(+t: F32, +now: F32, got: Solved, +joints: List<&2, Joint>, +anchors: List<&2, U32>, +flow: List<&2, Vec3>) -> Wind:
+  match got:
+    case Solved{+flex, +at}:
+      Wind{t, now, canopy(at, 0, flow, flex), joints, flex, at, anchors}
+
+def gust(w: Wind, +now: F32) -> Wind:
+  match w:
+    case Wind{t, clock, flow, +joints, flex, at, anchors}:
+      +dt = elapsed(clock, now)
+      +t2 = (t + dt : F32)
+      +flow1 = step_flow(flow, dt, t2)
+      gust_pack(t2, now, solve(36n, 0, joints, flex, flow1, dt, Nil{}, Nil{}), joints, anchors, flow1)
+
+def place_cyl(c: Cyl, pa: Vec3, pb: Vec3) -> Cyl:
+  match c pa pb:
+    case Cyl{ax, ay, az, bx, by, bz, ra, rb, cr, cg, cb, refl} V3{px, py, pz} V3{qx, qy, qz}:
+      Cyl{px, py, pz, qx, qy, qz, ra, rb, cr, cg, cb, refl}
+
+def blow_cyls(cs: List<&2, Cyl>, +i: U32, +bs: List<&2, Bone>, +at: List<&2, Vec3>) -> List<&2, Cyl>:
+  match cs:
+    case Nil{}:
+      Nil{}
+    case c <> t:
+      place_cyl(c, vec_at(at, bone_a(bs, i)), vec_at(at, bone_b(bs, i))) <> blow_cyls(t, U32.add(i, 1), bs, at)
+
+def still_tri(
+  +ax: F32, +ay: F32, +az: F32, +bx: F32, +by: F32, +bz: F32, +cx: F32, +cy: F32, +cz: F32,
+  cr: F32, cg: F32, cb: F32, refl: F32, +ux: F32, +uy: F32, +uz: F32
+) -> Tri:
+  Tri{
+    (ax + ux : F32), (ay + uy : F32), (az + uz : F32),
+    (bx + ux : F32), (by + uy : F32), (bz + uz : F32),
+    (cx + ux : F32), (cy + uy : F32), (cz + uz : F32),
+    cr, cg, cb, refl}
+
+def flutter_tri(
+  +ax: F32, +ay: F32, +az: F32, +bx: F32, +by: F32, +bz: F32, +cx: F32, +cy: F32, +cz: F32,
+  cr: F32, cg: F32, cb: F32, refl: F32, +ux: F32, +uy: F32, +uz: F32,
+  +wx: F32, +wy: F32, +wz: F32, +sp: F32, +amp: F32
+) -> Tri:
+  +s = (amp / sp : F32)
+  +fx = (wx * s : F32)
+  +fy = ((wy * s) - (amp * 0.35) : F32)
+  +fz = (wz * s : F32)
+  Tri{
+    (ax + ux : F32), (ay + uy : F32), (az + uz : F32),
+    (bx + (ux + fx : F32) : F32), (by + (uy + fy : F32) : F32), (bz + (uz + fz : F32) : F32),
+    (cx + (ux + fx : F32) : F32), (cy + (uy + fy : F32) : F32), (cz + (uz + fz : F32) : F32),
+    cr, cg, cb, refl}
+
+def blow_flutter(
+  +ax: F32, +ay: F32, +az: F32, +bx: F32, +by: F32, +bz: F32, +cx: F32, +cy: F32, +cz: F32,
+  cr: F32, cg: F32, cb: F32, refl: F32, +ux: F32, +uy: F32, +uz: F32,
+  +wx: F32, +wy: F32, +wz: F32, +sp: F32, +amp: F32, tiny: Bool
+) -> Tri:
+  match tiny:
+    case True{}:
+      still_tri(ax, ay, az, bx, by, bz, cx, cy, cz, cr, cg, cb, refl, ux, uy, uz)
+    case False{}:
+      flutter_tri(ax, ay, az, bx, by, bz, cx, cy, cz, cr, cg, cb, refl, ux, uy, uz, wx, wy, wz, sp, amp)
+
+def blow_tri(tri: Tri, u: Vec3, w: Vec3) -> Tri:
+  match tri u w:
+    case Tri{ax, ay, az, bx, by, bz, cx, cy, cz, cr, cg, cb, refl} V3{ux, uy, uz} V3{+wx, +wy, +wz}:
+      +sp = len3(wx, wy, wz)
+      blow_flutter(ax, ay, az, bx, by, bz, cx, cy, cz, cr, cg, cb, refl, ux, uy, uz, wx, wy, wz, sp, F32.min((sp * 0.09 : F32), 0.22), (sp < 0.0001 : F32))
+
+def blow_one(tri: Tri, +i: U32, +joints: List<&2, Joint>, +at: List<&2, Vec3>, +flow: List<&2, Vec3>) -> Tri:
+  +p = vec_at(at, i)
+  blow_tri(tri, sub3(p, joint_xyz(joints, i)), at_ik(flow, cell_i(comp_x(p)), cell_k(comp_z(p))))
+
+def blow_leaves(
+  ts: List<&2, Tri>, +i: U32, +ans: List<&2, U32>, +joints: List<&2, Joint>, +at: List<&2, Vec3>, +flow: List<&2, Vec3>
+) -> List<&2, Tri>:
+  match ts:
+    case Nil{}:
+      Nil{}
+    case tri <> t:
+      blow_one(tri, u32_at(ans, i), joints, at, flow) <> blow_leaves(t, U32.add(i, 1), ans, joints, at, flow)
+
+# Ground sphere beside the cluster of spheres, blown frustums, and blown leaves.
+def grown(w: Wind) -> Knot:
+  match w:
+    case Wind{t, clock, flow, joints, flex, +at, anchors}:
+      join(
+        fold_tree(
+          32n,
+          List.append(&2, Knot,
+            sphere_row(),
+            List.append(&2, Knot,
+              beams_of(blow_cyls(branches(), 0, bones(), at)),
+              blades_of(blow_leaves(leaves(), 0, anchors, joints, at, flow))))),
+        ground_tip())
 
 # A leaf in front of the light lets its thru fraction through. Anything solid blocks.
 def saw_vis(h: Hit) -> F32:
@@ -1331,7 +1916,7 @@ def html_body(+side: U32) -> String:
     ++ U32.show(side)
     ++ "' height='"
     ++ U32.show(side)
-    ++ "'></canvas><p id='hud'>mouse looks, click or hold to move, space jumps</p><script>"
+    ++ "'></canvas><p id='hud'>mouse looks, click or hold to move, space jumps, the tree is in the wind</p><script>"
     ++ "const side = "
     ++ U32.show(side)
     ++ "; const canvas = document.getElementById('view');"
@@ -1381,7 +1966,7 @@ def html_body(+side: U32) -> String:
     ++ "ctx.putImageData(img, 0, 0); frames++;"
     ++ "const t = performance.now();"
     ++ "if (t - t0 >= 500){ const fps = (frames * 1000 / (t - t0)).toFixed(1);"
-    ++ "hud.textContent = fps + ' fps  -  mouse looks, click or hold to move, space jumps';"
+    ++ "hud.textContent = fps + ' fps  -  mouse looks, click or hold to move, space jumps, the tree is in the wind';"
     ++ "frames = 0; t0 = t; } } }"
     ++ "loop();</script></body></html>"
 
@@ -1394,95 +1979,114 @@ def page(size: Size) -> String:
     case Size{depth, side, f}:
       page_of(side)
 
-# A sent socket is closed, then the accept loop continues.
+# A sent socket is closed, then the accept loop continues with the wind it is given.
+def apply_wind(step: Wind -> IO(Unit), +wind: Wind) -> IO(Unit):
+  step(wind)
+
+def next_go(next: Listener -> (Wind -> IO(Unit)), listener: Listener, +wind: Wind) -> IO(Unit):
+  apply_wind(next(listener), wind)
+
 def sent_then(
   sent: Socket & Result<&1, &1, (U32 & String) & List<&2, U32>, Unit>,
-  listener: Listener, next: Listener -> IO(Unit)
+  listener: Listener, next: Listener -> (Wind -> IO(Unit)), +wind: Wind
 ) -> IO(Unit):
   match sent:
     case (sock, Done{v}):
       do IO<Unit>:
         Unit <- Socket.close(sock)
-        next(listener)
+        next_go(next, listener, wind)
     case (sock, Fail{err}):
       do IO<Unit>:
         Unit <- Socket.close(sock)
-        next(listener)
+        next_go(next, listener, wind)
 
-def send_text(listener: Listener, sock: Socket, text: String, next: Listener -> IO(Unit)) -> IO(Unit):
+def send_text(
+  listener: Listener, sock: Socket, text: String, next: Listener -> (Wind -> IO(Unit)), +wind: Wind
+) -> IO(Unit):
   do IO<Unit>:
     sent : Socket & Result<&1, &1, (U32 & String) & List<&2, U32>, Unit> <- TCP.send(sock, text)
-    sent_then(sent, listener, next)
+    sent_then(sent, listener, next, wind)
 
 def send_rendered(
   depth: Nat, +side: U32, f: F32,
-  listener: Listener, sock: Socket, view: View, next: Listener -> IO(Unit),
-  tree: Knot
+  listener: Listener, sock: Socket, view: View, next: Listener -> (Wind -> IO(Unit)),
+  +wind: Wind
 ) -> IO(Unit):
   do IO<Unit>:
-    body : List<&2, U32> = render(depth, side, f, cam_of(view), tree)
+    now : Nat <- IO.now()
+    body : List<&2, U32> = render(depth, side, f, cam_of(view), grown(wind))
     sent : Socket & Result<&1, &1, (U32 & String) & List<&2, U32>, Unit> <- TCP.send_bytes(sock, with_header(frame_header(side), body))
-    sent_then(sent, listener, next)
+    sent_then(sent, listener, next, gust(wind, F32.from_nat(now)))
 
-def send_frame(size: Size, listener: Listener, sock: Socket, view: View, next: Listener -> IO(Unit), tree: Knot) -> IO(Unit):
+def send_frame(
+  size: Size, listener: Listener, sock: Socket, view: View, next: Listener -> (Wind -> IO(Unit)), +wind: Wind
+) -> IO(Unit):
   match size:
     case Size{depth, +side, f}:
-      send_rendered(depth, side, f, listener, sock, view, next, tree)
+      send_rendered(depth, side, f, listener, sock, view, next, wind)
 
-def route(size: Size, path: String, listener: Listener, sock: Socket, next: Listener -> IO(Unit), +tree: Knot) -> IO(Unit):
+def route(
+  size: Size, path: String, listener: Listener, sock: Socket, next: Listener -> (Wind -> IO(Unit)), +wind: Wind
+) -> IO(Unit):
   match path:
     case SCon{Chr{47}, SCon{Chr{102}, SCon{Chr{48}, rest}}}:
-      send_frame(size, listener, sock, view_of(48, rest), next, tree)
+      send_frame(size, listener, sock, view_of(48, rest), next, wind)
     case SCon{Chr{47}, SCon{Chr{102}, SCon{Chr{49}, rest}}}:
-      send_frame(size, listener, sock, view_of(49, rest), next, tree)
+      send_frame(size, listener, sock, view_of(49, rest), next, wind)
     case SCon{Chr{47}, SCon{Chr{32}, _}}:
-      send_text(listener, sock, page(size), next)
+      send_text(listener, sock, page(size), next, wind)
     case _:
-      send_text(listener, sock, not_found(), next)
+      send_text(listener, sock, not_found(), next, wind)
 
 def got_req(
   size: Size, listener: Listener, got: Socket & Result<&1, &1, U32 & String, Maybe<&1, String>>,
-  next: Listener -> IO(Unit), +tree: Knot
+  next: Listener -> (Wind -> IO(Unit)), +wind: Wind
 ) -> IO(Unit):
   match got:
     case (sock, Done{Some{text}}):
-      route(size, String.drop(text, 4n), listener, sock, next, tree)
+      route(size, String.drop(text, 4n), listener, sock, next, wind)
     case (sock, Done{None{}}):
       do IO<Unit>:
         Unit <- Socket.close(sock)
-        next(listener)
+        next_go(next, listener, wind)
     case (sock, Fail{err}):
       do IO<Unit>:
         Unit <- Socket.close(sock)
-        next(listener)
+        next_go(next, listener, wind)
 
-def read_one(size: Size, listener: Listener, sock: Socket, next: Listener -> IO(Unit), tree: Knot) -> IO(Unit):
+def read_one(
+  size: Size, listener: Listener, sock: Socket, next: Listener -> (Wind -> IO(Unit)), +wind: Wind
+) -> IO(Unit):
   do IO<Unit>:
     got : Socket & Result<&1, &1, U32 & String, Maybe<&1, String>> <- TCP.recv(sock, 8192)
-    got_req(size, listener, got, next, tree)
+    got_req(size, listener, got, next, wind)
 
-def accepted(size: Size, got: Listener & Result<&1, &1, U32 & String, Socket>, next: Listener -> IO(Unit), +tree: Knot) -> IO(Unit):
+def accepted(
+  size: Size, got: Listener & Result<&1, &1, U32 & String, Socket>, next: Listener -> (Wind -> IO(Unit)), +wind: Wind
+) -> IO(Unit):
   match got:
     case (listener, Done{sock}):
-      read_one(size, listener, sock, next, tree)
+      read_one(size, listener, sock, next, wind)
     case (listener, Fail{err}):
       do IO<Unit>:
         IO.print("accept ended")
         Listener.close(listener)
 
-def accept_one(size: Size, listener: Listener, next: Listener -> IO(Unit), tree: Knot) -> IO(Unit):
+def accept_one(
+  size: Size, listener: Listener, next: Listener -> (Wind -> IO(Unit)), +wind: Wind
+) -> IO(Unit):
   do IO<Unit>:
     got : Listener & Result<&1, &1, U32 & String, Socket> <- TCP.accept(listener)
-    accepted(size, got, next, tree)
+    accepted(size, got, next, wind)
 
-def serve(fuel: Nat, +size: Size, listener: Listener, +tree: Knot) -> IO(Unit):
+def serve(fuel: Nat, +size: Size, listener: Listener, +wind: Wind) -> IO(Unit):
   match fuel:
     case 0n:
       do IO<Unit>:
         IO.print("stopping")
         Listener.close(listener)
     case 1n+left:
-      accept_one(size, listener, l => serve(left, size, l, tree), tree)
+      accept_one(size, listener, l => w => serve(left, size, l, w), wind)
 
 def side_of(size: Size) -> U32:
   match size:
@@ -1491,11 +2095,12 @@ def side_of(size: Size) -> U32:
 
 def listen(+size: Size) -> IO(Unit):
   do IO<Unit>:
-    IO.print("building the sphere tree")
-    tree : Knot = scene()
+    IO.print("raising the tree in the wind")
+    now : Nat <- IO.now()
+    wind : Wind = wind_new(F32.from_nat(now))
     IO.print("ray tracer at http://127.0.0.1:8080/  side " ++ U32.show(side_of(size)))
     listener : Listener <- IO.try(Listener, TCP.listen("127.0.0.1", 8080))
-    serve(4294967295n, size, listener, tree)
+    serve(4294967295n, size, listener, wind)
 
 def run(picked: Choice) -> IO(Unit):
   match picked:
