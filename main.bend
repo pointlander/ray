@@ -1,7 +1,8 @@
-# A sphere scene and a tree, ray traced through a binary tree of spheres and served as a live page.
+# A sphere scene and trees, ray traced through a binary tree of spheres and served as a live page.
 # The trunk and branches are conical frustums with bark. The leaves are flat,
-# textured, and translucent. An 8 by 8 fluid blows across the tree, and each
-# branch is a bending beam. Every frame rebuilds the sphere tree from that pose.
+# textured, and translucent. An 8 by 8 fluid blows across one tree, and each
+# branch is a bending beam. Six copies of that posed tree stand around the
+# spheres, each rotated. Every frame rebuilds the sphere tree from that pose.
 # Every pixel, shadow, and reflection walks it.
 #
 #   ~/.bend/bin/bend main.bend [side]
@@ -10,7 +11,7 @@
 # The default is 128. Then open http://127.0.0.1:8080/
 # The camera is a player standing on the ground. The mouse looks around.
 # A click or a held button walks the way you look. Space jumps, and gravity pulls down.
-# Each frame is traced in this process and sent to the page. The tree blows between frames.
+# Each frame is traced in this process and sent to the page. The trees blow between frames.
 
 import Base
 
@@ -1553,18 +1554,97 @@ def blow_leaves(
     case tri <> t:
       blow_one(tri, u32_at(ans, i), joints, at, flow) <> blow_leaves(t, U32.add(i, 1), ans, joints, at, flow)
 
-# Ground sphere beside the cluster of spheres, blown frustums, and blown leaves.
+# Spin a point around the original trunk. yaw 0 leaves the tree as it stands.
+def yaw_dx(+co: F32, +sn: F32, +x: F32, +z: F32) -> F32:
+  +dx = (x - F32.neg(1.90) : F32)
+  +dz = (z - F32.neg(1.25) : F32)
+  (co * dx - sn * dz : F32)
+
+def yaw_dz(+co: F32, +sn: F32, +x: F32, +z: F32) -> F32:
+  +dx = (x - F32.neg(1.90) : F32)
+  +dz = (z - F32.neg(1.25) : F32)
+  (sn * dx + co * dz : F32)
+
+def spin_cyl(c: Cyl, +co: F32, +sn: F32, +nx: F32, +nz: F32) -> Cyl:
+  match c:
+    case Cyl{+ax, ay, +az, +bx, by, +bz, ra, rb, cr, cg, cb, refl}:
+      Cyl{
+        (nx + yaw_dx(co, sn, ax, az) : F32), ay, (nz + yaw_dz(co, sn, ax, az) : F32),
+        (nx + yaw_dx(co, sn, bx, bz) : F32), by, (nz + yaw_dz(co, sn, bx, bz) : F32),
+        ra, rb, cr, cg, cb, refl}
+
+def spin_cyls(cs: List<&2, Cyl>, +co: F32, +sn: F32, +nx: F32, +nz: F32) -> List<&2, Cyl>:
+  match cs:
+    case Nil{}:
+      Nil{}
+    case c <> t:
+      spin_cyl(c, co, sn, nx, nz) <> spin_cyls(t, co, sn, nx, nz)
+
+def spin_tri(tri: Tri, +co: F32, +sn: F32, +nx: F32, +nz: F32) -> Tri:
+  match tri:
+    case Tri{+ax, ay, +az, +bx, by, +bz, +cx, cy, +cz, cr, cg, cb, refl}:
+      Tri{
+        (nx + yaw_dx(co, sn, ax, az) : F32), ay, (nz + yaw_dz(co, sn, ax, az) : F32),
+        (nx + yaw_dx(co, sn, bx, bz) : F32), by, (nz + yaw_dz(co, sn, bx, bz) : F32),
+        (nx + yaw_dx(co, sn, cx, cz) : F32), cy, (nz + yaw_dz(co, sn, cx, cz) : F32),
+        cr, cg, cb, refl}
+
+def spin_tris(ts: List<&2, Tri>, +co: F32, +sn: F32, +nx: F32, +nz: F32) -> List<&2, Tri>:
+  match ts:
+    case Nil{}:
+      Nil{}
+    case tri <> t:
+      spin_tri(tri, co, sn, nx, nz) <> spin_tris(t, co, sn, nx, nz)
+
+# One copy: yaw about the trunk, then the trunk stands at (x, z).
+type Grove is Data:
+  Grove{yaw: F32, x: F32, z: F32}
+
+# Six turns of the same tree, ringed around the spheres.
+def grove() -> List<&2, Grove>:
+  Grove{F32.neg(0.4636), 2.5500, F32.neg(1.1500)}
+    <> (Grove{F32.neg(1.6914), F32.neg(0.3500), F32.neg(3.2000)}
+    <> (Grove{F32.neg(2.5158), F32.neg(4.0600), F32.neg(2.8700)}
+    <> (Grove{3.0503, F32.neg(3.9900), 0.4700}
+    <> (Grove{2.3340, F32.neg(2.1500), 2.4000}
+    <> (Grove{0.5569, 2.7000, 1.7500}
+    <> Nil{})))))
+
+def turned_beams(gs: List<&2, Grove>, +cs: List<&2, Cyl>) -> List<&2, Knot>:
+  match gs:
+    case Nil{}:
+      Nil{}
+    case Grove{+yaw, x, z} <> t:
+      +co = F32.cos(yaw)
+      +sn = F32.sin(yaw)
+      List.append(&2, Knot, beams_of(spin_cyls(cs, co, sn, x, z)), turned_beams(t, cs))
+
+def turned_blades(gs: List<&2, Grove>, +ts: List<&2, Tri>) -> List<&2, Knot>:
+  match gs:
+    case Nil{}:
+      Nil{}
+    case Grove{+yaw, x, z} <> t:
+      +co = F32.cos(yaw)
+      +sn = F32.sin(yaw)
+      List.append(&2, Knot, blades_of(spin_tris(ts, co, sn, x, z)), turned_blades(t, ts))
+
+# Ground sphere beside the cluster of spheres and the blown, rotated trees.
 def grown(w: Wind) -> Knot:
   match w:
     case Wind{t, clock, flow, joints, flex, +at, anchors}:
+      +cs = blow_cyls(branches(), 0, bones(), at)
+      +ts = blow_leaves(leaves(), 0, anchors, joints, at, flow)
+      +gs = grove()
       join(
         fold_tree(
           32n,
           List.append(&2, Knot,
             sphere_row(),
             List.append(&2, Knot,
-              beams_of(blow_cyls(branches(), 0, bones(), at)),
-              blades_of(blow_leaves(leaves(), 0, anchors, joints, at, flow))))),
+              beams_of(cs),
+              List.append(&2, Knot,
+                blades_of(ts),
+                List.append(&2, Knot, turned_beams(gs, cs), turned_blades(gs, ts)))))),
         ground_tip())
 
 # A leaf in front of the light lets its thru fraction through. Anything solid blocks.
@@ -1916,7 +1996,7 @@ def html_body(+side: U32) -> String:
     ++ U32.show(side)
     ++ "' height='"
     ++ U32.show(side)
-    ++ "'></canvas><p id='hud'>mouse looks, click or hold to move, space jumps, the tree is in the wind</p><script>"
+    ++ "'></canvas><p id='hud'>mouse looks, click or hold to move, space jumps, the trees are in the wind</p><script>"
     ++ "const side = "
     ++ U32.show(side)
     ++ "; const canvas = document.getElementById('view');"
@@ -1966,7 +2046,7 @@ def html_body(+side: U32) -> String:
     ++ "ctx.putImageData(img, 0, 0); frames++;"
     ++ "const t = performance.now();"
     ++ "if (t - t0 >= 500){ const fps = (frames * 1000 / (t - t0)).toFixed(1);"
-    ++ "hud.textContent = fps + ' fps  -  mouse looks, click or hold to move, space jumps, the tree is in the wind';"
+    ++ "hud.textContent = fps + ' fps  -  mouse looks, click or hold to move, space jumps, the trees are in the wind';"
     ++ "frames = 0; t0 = t; } } }"
     ++ "loop();</script></body></html>"
 
