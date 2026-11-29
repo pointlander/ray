@@ -10,6 +10,7 @@
 # side is the width and height in pixels, a power of two from 1 to 4096.
 # The default is 128. Then open http://127.0.0.1:8080/
 # The camera is a player standing on the ground. The mouse looks around.
+# Left and right arrows turn. Up and down arrows walk forward and back.
 # A click or a held button walks the way you look. Space jumps, and gravity pulls down.
 # Each frame is traced in this process and sent to the page. The trees blow between frames.
 
@@ -2007,7 +2008,7 @@ def html_body(+side: U32) -> String:
     ++ U32.show(side)
     ++ "' height='"
     ++ U32.show(side)
-    ++ "'></canvas><p id='hud'>mouse looks, click or hold to move, space jumps, the trees are in the wind</p><script>"
+    ++ "'></canvas><p id='hud'>mouse looks, arrows turn and walk, click or hold to move, space jumps, the trees are in the wind</p><script>"
     ++ "const side = "
     ++ U32.show(side)
     ++ "; const canvas = document.getElementById('view');"
@@ -2015,6 +2016,7 @@ def html_body(+side: U32) -> String:
     ++ "const hud = document.getElementById('hud');"
     ++ "let yaw = 0; let pitch = -0.18; let x = 0; let y = 0.8; let z = 4.2; let vy = 0;"
     ++ "let held = 0; let owed = 0; let pressT = 0; let applied = 0;"
+    ++ "let kLeft = 0; let kRight = 0; let kUp = 0; let kDown = 0;"
     ++ "const eye = 0.8; const grav = 9.8; const walk = 3.6; const jump = 4.2;"
     ++ "function dig(n, w){const neg = n < 0; let v = Math.round(Math.abs(n) * 1000);"
     ++ "const max = w === 4 ? 9999 : 99999; if (v > max) v = max; const s = String(v);"
@@ -2022,10 +2024,13 @@ def html_body(+side: U32) -> String:
     ++ "function wrap(a){const t = Math.PI * 2; a = a % t; if (a > Math.PI) a -= t; if (a < -Math.PI) a += t; return a;}"
     ++ "function path(){yaw = wrap(yaw); if (pitch > 1.45) pitch = 1.45; if (pitch < -1.45) pitch = -1.45;"
     ++ "return '/f' + dig(yaw, 4) + dig(pitch, 4) + dig(x, 5) + dig(y, 5) + dig(z, 5);}"
-    ++ "function step(dt){let move = owed; owed = 0; if (held){move += dt; applied += dt;}"
-    ++ "if (move > 0.3) move = 0.3; if (move > 0){const cp = Math.cos(pitch); const sp = Math.sin(pitch);"
-    ++ "const sy = Math.sin(yaw); const cy = Math.cos(yaw);"
+    ++ "function step(dt){if (kRight) yaw += 1.8 * dt; if (kLeft) yaw -= 1.8 * dt;"
+    ++ "let move = owed; owed = 0; if (held){move += dt; applied += dt;}"
+    ++ "if (move > 0.3) move = 0.3; const sy = Math.sin(yaw); const cy = Math.cos(yaw);"
+    ++ "if (move > 0){const cp = Math.cos(pitch); const sp = Math.sin(pitch);"
     ++ "x += walk * move * sy * cp; y += walk * move * sp; z -= walk * move * cy * cp;}"
+    ++ "let slide = (kUp ? 1 : 0) - (kDown ? 1 : 0);"
+    ++ "if (slide !== 0){x += walk * slide * dt * sy; z -= walk * slide * dt * cy;}"
     ++ "vy -= grav * dt; y += vy * dt; if (y < eye){y = eye; if (vy < 0) vy = 0;}"
     ++ "if (x > 80) x = 80; if (x < -80) x = -80; if (z > 80) z = 80; if (z < -80) z = -80;"
     ++ "if (y > 30){y = 30; if (vy > 0) vy = 0;}}"
@@ -2041,9 +2046,17 @@ def html_body(+side: U32) -> String:
     ++ "window.addEventListener('pointerup', function(e){if (e.button !== 0 || !held) return;"
     ++ "let dur = (performance.now() - pressT) / 1000; let want = dur < 0.2 ? Math.max(dur, 0.12) : dur;"
     ++ "let extra = want - applied; if (extra > 0) owed += extra; held = 0;});"
-    ++ "window.addEventListener('blur', function(){held = 0;});"
-    ++ "window.addEventListener('keydown', function(e){if (e.code !== 'Space' && e.key !== ' ') return;"
+    ++ "window.addEventListener('blur', function(){held = 0; kLeft = 0; kRight = 0; kUp = 0; kDown = 0;});"
+    ++ "function arrowHeld(e, down){const c = e.code || ''; const k = e.key || '';"
+    ++ "if (c === 'ArrowLeft' || k === 'ArrowLeft'){kLeft = down; return 1;}"
+    ++ "if (c === 'ArrowRight' || k === 'ArrowRight'){kRight = down; return 1;}"
+    ++ "if (c === 'ArrowUp' || k === 'ArrowUp'){kUp = down; return 1;}"
+    ++ "if (c === 'ArrowDown' || k === 'ArrowDown'){kDown = down; return 1;}"
+    ++ "return 0;}"
+    ++ "window.addEventListener('keydown', function(e){if (arrowHeld(e, 1)){e.preventDefault(); return;}"
+    ++ "if (e.code !== 'Space' && e.key !== ' ') return;"
     ++ "e.preventDefault(); if (y <= eye + 0.05 && vy <= 0.3) vy = jump;});"
+    ++ "window.addEventListener('keyup', function(e){arrowHeld(e, 0);});"
     ++ "const img = ctx.createImageData(side, side);"
     ++ "let frames = 0; let t0 = performance.now(); let last = t0;"
     ++ "async function loop(){for(;;){"
@@ -2057,7 +2070,7 @@ def html_body(+side: U32) -> String:
     ++ "ctx.putImageData(img, 0, 0); frames++;"
     ++ "const t = performance.now();"
     ++ "if (t - t0 >= 500){ const fps = (frames * 1000 / (t - t0)).toFixed(1);"
-    ++ "hud.textContent = fps + ' fps  -  mouse looks, click or hold to move, space jumps, the trees are in the wind';"
+    ++ "hud.textContent = fps + ' fps  -  mouse looks, arrows turn and walk, click or hold to move, space jumps, the trees are in the wind';"
     ++ "frames = 0; t0 = t; } } }"
     ++ "loop();</script></body></html>"
 
