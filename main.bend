@@ -7,7 +7,8 @@
 #
 # side is the width and height in pixels, a power of two from 1 to 4096.
 # The default is 128. Then open http://127.0.0.1:8080/
-# Moving the mouse orbits the camera. A click toggles a closer view.
+# The camera is a player standing on the ground. The mouse looks around.
+# A click or a held button walks the way you look. Space jumps, and gravity pulls down.
 # Each frame is traced in this process and sent to the page.
 
 import Base
@@ -1117,20 +1118,17 @@ def look_at(
 ) -> Cam:
   cam_from_fwd(ex, ey, ez, sc, norm3((tx - ex : F32), (ty - ey : F32), (tz - ez : F32)))
 
-# Orbit the point the original picture looks at. yaw 0 is the front.
-def orbit(+yaw: F32, +pitch: F32, +dist: F32, +sc: F32) -> Cam:
-  +cp = F32.cos(pitch)
-  +sp = F32.sin(pitch)
-  +cy = F32.cos(yaw)
-  +sy = F32.sin(yaw)
-  +tx = {0.05 : F32}
-  +ty = {0.38 : F32}
-  +tz = {0.0 : F32}
+# yaw 0 looks down -Z. Positive yaw turns toward +X. Positive pitch looks up.
+def player_cam(+yaw: F32, +pitch: F32, +x: F32, +y: F32, +z: F32) -> Cam:
+  +p = F32.clamp(pitch, F32.neg(1.45), {1.45 : F32})
+  +cp = F32.cos(p)
+  +sp = F32.sin(p)
   look_at(
-    (tx + (dist * cp) * sy : F32),
-    (ty + dist * sp : F32),
-    (tz + (dist * cp) * cy : F32),
-    tx, ty, tz, sc)
+    x, y, z,
+    (x + (F32.sin(yaw) * cp) : F32),
+    (y + sp : F32),
+    (z - (F32.cos(yaw) * cp) : F32),
+    {0.44 : F32})
 
 def shoot(ex: F32, ey: F32, ez: F32, dir: Vec3, tree: Knot) -> U32:
   match dir:
@@ -1207,11 +1205,12 @@ def render(depth: Nat, side: U32, f: F32, cam: Cam, tree: Knot) -> List<&2, U32>
   List.reverse(&2, U32, flatten(block(depth, 0, 0, side, f, cam, tree), Nil{}))
 
 # --- view -----------------------------------------------------------------
-# The page asks for /f SYYYY PPPP Z
-# S is 0 or 1 (yaw sign), YYYY and PPPP are thousandths, Z is 0 or 1.
+# The page asks for /f then five signed magnitudes:
+# yaw and pitch are 4 digits of thousandths, x y z are 5.
+# A sign byte of 1 means negative. The eye is the player.
 
 type View is Data:
-  View{yaw: F32, pitch: F32, zoom: U32}
+  View{yaw: F32, pitch: F32, x: F32, y: F32, z: F32}
 
 def num_step(n: Nat, s: String, acc: U32) -> U32 & String:
   match n s:
@@ -1222,40 +1221,74 @@ def num_step(n: Nat, s: String, acc: U32) -> U32 & String:
     case _ rest:
       (acc, rest)
 
-def yaw_of(sign: U32, mag: U32) -> F32:
+def thou_of(sign: U32, mag: U32) -> F32:
   +v = (U32.to_f32(mag) / 1000.0 : F32)
   pick_f(U32.is_eq(sign, 49), F32.neg(v), v)
 
-def view_zoom(sign: U32, yaw_mag: U32, pitch_mag: U32, rest: String) -> View:
-  match rest:
-    case SCon{Chr{z}, _}:
-      View{yaw_of(sign, yaw_mag), (U32.to_f32(pitch_mag) / 1000.0 : F32), z}
-    case _:
-      View{{0.15 : F32}, {0.38 : F32}, 48}
+# Standing on the ground, south of the spheres, looking slightly down.
+def spawn_view() -> View:
+  View{{0.0 : F32}, F32.neg(0.18), {0.0 : F32}, {1.6 : F32}, {4.2 : F32}}
 
-def view_pitch(sign: U32, yaw_mag: U32, got: U32 & String) -> View:
-  match got:
-    case (pitch_mag, rest):
-      view_zoom(sign, yaw_mag, pitch_mag, rest)
-
-def view_mag(sign: U32, got: U32 & String) -> View:
+def view_z(+yaw: F32, +pitch: F32, +x: F32, +y: F32, sign: U32, got: U32 & String) -> View:
   match got:
     case (mag, rest):
-      view_pitch(sign, mag, num_step(4n, rest, 0))
+      View{yaw, pitch, x, y, thou_of(sign, mag)}
+
+def view_z_sign(+yaw: F32, +pitch: F32, +x: F32, +y: F32, rest: String) -> View:
+  match rest:
+    case SCon{Chr{s}, t}:
+      view_z(yaw, pitch, x, y, s, num_step(5n, t, 0))
+    case _:
+      spawn_view()
+
+def view_y(+yaw: F32, +pitch: F32, +x: F32, sign: U32, got: U32 & String) -> View:
+  match got:
+    case (mag, rest):
+      view_z_sign(yaw, pitch, x, thou_of(sign, mag), rest)
+
+def view_y_sign(+yaw: F32, +pitch: F32, +x: F32, rest: String) -> View:
+  match rest:
+    case SCon{Chr{s}, t}:
+      view_y(yaw, pitch, x, s, num_step(5n, t, 0))
+    case _:
+      spawn_view()
+
+def view_x(+yaw: F32, +pitch: F32, sign: U32, got: U32 & String) -> View:
+  match got:
+    case (mag, rest):
+      view_y_sign(yaw, pitch, thou_of(sign, mag), rest)
+
+def view_x_sign(+yaw: F32, +pitch: F32, rest: String) -> View:
+  match rest:
+    case SCon{Chr{s}, t}:
+      view_x(yaw, pitch, s, num_step(5n, t, 0))
+    case _:
+      spawn_view()
+
+def view_pitch(+yaw: F32, sign: U32, got: U32 & String) -> View:
+  match got:
+    case (mag, rest):
+      view_x_sign(yaw, thou_of(sign, mag), rest)
+
+def view_pitch_sign(+yaw: F32, rest: String) -> View:
+  match rest:
+    case SCon{Chr{s}, t}:
+      view_pitch(yaw, s, num_step(4n, t, 0))
+    case _:
+      spawn_view()
+
+def view_yaw(sign: U32, got: U32 & String) -> View:
+  match got:
+    case (mag, rest):
+      view_pitch_sign(thou_of(sign, mag), rest)
 
 def view_of(sign: U32, s: String) -> View:
-  view_mag(sign, num_step(4n, s, 0))
-
-def dist_of(zoom: U32) -> F32:
-  pick_f(U32.is_eq(zoom, 49), {2.25 : F32}, {4.6 : F32})
-
-def fov_of(zoom: U32) -> F32:
-  pick_f(U32.is_eq(zoom, 49), {0.26 : F32}, {0.44 : F32})
+  view_yaw(sign, num_step(4n, s, 0))
 
 def cam_of(v: View) -> Cam:
   match v:
-    case View{yaw, pitch, +zoom}:
-      orbit(yaw, F32.clamp(pitch, {0.12 : F32}, {1.12 : F32}), dist_of(zoom), fov_of(zoom))
+    case View{yaw, pitch, x, y, z}:
+      player_cam(yaw, pitch, x, y, z)
 
 # --- http -----------------------------------------------------------------
 
@@ -1298,35 +1331,58 @@ def html_body(+side: U32) -> String:
     ++ U32.show(side)
     ++ "' height='"
     ++ U32.show(side)
-    ++ "'></canvas><p id='hud'>move to orbit, click to zoom</p><script>"
+    ++ "'></canvas><p id='hud'>mouse looks, click or hold to move, space jumps</p><script>"
     ++ "const side = "
     ++ U32.show(side)
     ++ "; const canvas = document.getElementById('view');"
     ++ "const ctx = canvas.getContext('2d', {alpha:false});"
     ++ "const hud = document.getElementById('hud');"
-    ++ "let yaw = 0.15; let pitch = 0.38; let zoom = 0;"
-    ++ "function pad(n){const s = String(Math.max(0, Math.min(9999, n|0))); return '0000'.slice(s.length) + s;}"
-    ++ "function path(){const ys = yaw < 0 ? '1' : '0'; return '/f' + ys + pad(Math.round(Math.abs(yaw)*1000)) + pad(Math.round(pitch*1000)) + (zoom ? '1' : '0');}"
-    ++ "function look(e){const r = canvas.getBoundingClientRect();"
-    ++ "let nx = ((e.clientX - r.left) / r.width) * 2 - 1;"
-    ++ "let ny = 1 - ((e.clientY - r.top) / r.height) * 2;"
-    ++ "if (nx < -1) nx = -1; if (nx > 1) nx = 1; if (ny < -1) ny = -1; if (ny > 1) ny = 1;"
-    ++ "yaw = nx * 2.6; pitch = 0.46 + ny * 0.48;}"
-    ++ "window.addEventListener('pointermove', look);"
-    ++ "window.addEventListener('pointerdown', function(e){ zoom = zoom ? 0 : 1; look(e); });"
+    ++ "let yaw = 0; let pitch = -0.18; let x = 0; let y = 1.6; let z = 4.2; let vy = 0;"
+    ++ "let held = 0; let owed = 0; let pressT = 0; let applied = 0;"
+    ++ "const eye = 1.6; const grav = 9.8; const walk = 3.6; const jump = 4.2;"
+    ++ "function dig(n, w){const neg = n < 0; let v = Math.round(Math.abs(n) * 1000);"
+    ++ "const max = w === 4 ? 9999 : 99999; if (v > max) v = max; const s = String(v);"
+    ++ "const pad = w === 4 ? '0000' : '00000'; return (neg ? '1' : '0') + pad.slice(s.length) + s;}"
+    ++ "function wrap(a){const t = Math.PI * 2; a = a % t; if (a > Math.PI) a -= t; if (a < -Math.PI) a += t; return a;}"
+    ++ "function path(){yaw = wrap(yaw); if (pitch > 1.45) pitch = 1.45; if (pitch < -1.45) pitch = -1.45;"
+    ++ "return '/f' + dig(yaw, 4) + dig(pitch, 4) + dig(x, 5) + dig(y, 5) + dig(z, 5);}"
+    ++ "function step(dt){let move = owed; owed = 0; if (held){move += dt; applied += dt;}"
+    ++ "if (move > 0.3) move = 0.3; if (move > 0){const cp = Math.cos(pitch); const sp = Math.sin(pitch);"
+    ++ "const sy = Math.sin(yaw); const cy = Math.cos(yaw);"
+    ++ "x += walk * move * sy * cp; y += walk * move * sp; z -= walk * move * cy * cp;}"
+    ++ "vy -= grav * dt; y += vy * dt; if (y < eye){y = eye; if (vy < 0) vy = 0;}"
+    ++ "if (x > 80) x = 80; if (x < -80) x = -80; if (z > 80) z = 80; if (z < -80) z = -80;"
+    ++ "if (y > 30){y = 30; if (vy > 0) vy = 0;}}"
+    ++ "let prevX = 0; let prevY = 0; let havePos = 0;"
+    ++ "function onLook(e){if (!havePos){prevX = e.clientX; prevY = e.clientY; havePos = 1; return;}"
+    ++ "let mx = e.clientX - prevX; let my = e.clientY - prevY; prevX = e.clientX; prevY = e.clientY;"
+    ++ "if (mx === 0 && my === 0){mx = Number(e.movementX) || 0; my = Number(e.movementY) || 0;}"
+    ++ "if (mx === 0 && my === 0) return;"
+    ++ "yaw += mx * 0.0032; pitch -= my * 0.0032;}"
+    ++ "document.addEventListener('pointermove', onLook, true);"
+    ++ "document.addEventListener('pointerdown', function(e){if (e.button !== 0) return;"
+    ++ "held = 1; pressT = performance.now(); applied = 0;}, true);"
+    ++ "window.addEventListener('pointerup', function(e){if (e.button !== 0 || !held) return;"
+    ++ "let dur = (performance.now() - pressT) / 1000; let want = dur < 0.2 ? Math.max(dur, 0.12) : dur;"
+    ++ "let extra = want - applied; if (extra > 0) owed += extra; held = 0;});"
+    ++ "window.addEventListener('blur', function(){held = 0;});"
+    ++ "window.addEventListener('keydown', function(e){if (e.code !== 'Space' && e.key !== ' ') return;"
+    ++ "e.preventDefault(); if (y <= eye + 0.05 && vy <= 0.3) vy = jump;});"
     ++ "const img = ctx.createImageData(side, side);"
-    ++ "let frames = 0; let t0 = performance.now();"
+    ++ "let frames = 0; let t0 = performance.now(); let last = t0;"
     ++ "async function loop(){for(;;){"
+    ++ "const now = performance.now(); let acc = now - last; last = now; if (acc > 250) acc = 250;"
+    ++ "while (acc > 0){const ms = acc > 50 ? 50 : acc; step(ms / 1000); acc -= ms;}"
     ++ "let buf; try { const res = await fetch(path(), {cache:'no-store'}); buf = new Uint8Array(await res.arrayBuffer()); }"
     ++ "catch(e){ await new Promise(function(r){ setTimeout(r, 200); }); continue; }"
     ++ "if (buf.length !== side*side*3) continue;"
     ++ "const d = img.data; let j = 0;"
     ++ "for (let i = 0; i < buf.length; i += 3){ d[j++] = buf[i]; d[j++] = buf[i+1]; d[j++] = buf[i+2]; d[j++] = 255; }"
     ++ "ctx.putImageData(img, 0, 0); frames++;"
-    ++ "const now = performance.now();"
-    ++ "if (now - t0 >= 500){ const fps = (frames * 1000 / (now - t0)).toFixed(1);"
-    ++ "hud.textContent = fps + ' fps  -  move the mouse to orbit, click to zoom ' + (zoom ? '(close)' : '(wide)');"
-    ++ "frames = 0; t0 = now; } } }"
+    ++ "const t = performance.now();"
+    ++ "if (t - t0 >= 500){ const fps = (frames * 1000 / (t - t0)).toFixed(1);"
+    ++ "hud.textContent = fps + ' fps  -  mouse looks, click or hold to move, space jumps';"
+    ++ "frames = 0; t0 = t; } } }"
     ++ "loop();</script></body></html>"
 
 def page_of(+side: U32) -> String:
