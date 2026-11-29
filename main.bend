@@ -115,7 +115,7 @@ type Tri is Data:
 
 # Perpendicular parts of a ray against a cylinder axis. dv and ov are the axis dots.
 # A binary tree of spheres. A tip holds one shape inside its bounding sphere.
-# A fork's sphere covers both children. kind 1 on an orb is the checker floor.
+# A fork's sphere covers both children. kind 1 on an orb is the grassy floor.
 type Shape is Data:
   Orb{cx: F32, cy: F32, cz: F32, rad: F32, cr: F32, cg: F32, cb: F32, refl: F32, kind: U32}
   Beam{cyl: Cyl}
@@ -189,25 +189,36 @@ def sky(+dx: F32, +dy: F32, +dz: F32) -> Vec3:
   +sun = F32.pow(max0((dx * F32.neg(0.31701148) + dy * 0.81014045 + dz * F32.neg(0.49312897) : F32)), 220.0)
   V3{(hr + sun * 1.4 : F32), (hg + sun * 1.15 : F32), (hb + sun * 0.70 : F32)}
 
-def checker_tone(dark: Bool) -> Vec3:
-  match dark:
-    case True{}:
-      V3{0.15, 0.16, 0.18}
-    case False{}:
-      V3{0.84, 0.81, 0.74}
-
-# Cell size 1/2. sin changes sign every half unit.
-def checker(+px: F32, +pz: F32) -> Vec3:
-  +a = F32.sin((px * 6.2831855 : F32))
-  +b = F32.sin((pz * 6.2831855 : F32))
-  checker_tone((a * b < 0.0 : F32))
+# Uneven green, then short blade tips that do not line up in rows. Kind 1 ignores the flat colour.
+def grass(+px: F32, +pz: F32) -> Vec3:
+  +n1 = F32.sin((px * 0.85 + pz * 1.15 : F32))
+  +n2 = F32.sin((px * 2.35 - pz * 1.70 : F32))
+  +n3 = F32.sin((px * 5.10 + pz * 4.40 : F32))
+  +n4 = F32.sin((pz * 9.30 - px * 7.80 : F32))
+  +mottle = (n1 * 0.46 + n2 * 0.28 + n3 * 0.16 + n4 * 0.10 : F32)
+  +across = (px * 0.78 + pz * 0.63 : F32)
+  +along = (pz * 0.78 - px * 0.63 : F32)
+  +seg = max0(F32.sin((along * 8.0 + F32.sin((across * 2.4 : F32)) * 3.5 : F32)))
+  +ridge = F32.abs(F32.sin((across * 27.0 + F32.sin((along * 3.1 : F32)) * 4.0 : F32)))
+  +tip = (F32.pow(ridge, 8.0) * seg * seg : F32)
+  +across2 = (px * 0.22 - pz * 0.97 : F32)
+  +along2 = (px * 0.97 + pz * 0.22 : F32)
+  +seg2 = max0(F32.sin((along2 * 6.4 + F32.sin((across2 * 1.9 : F32)) * 3.0 : F32)))
+  +ridge2 = F32.abs(F32.sin((across2 * 21.0 + F32.sin((along2 * 4.4 : F32)) * 3.6 : F32)))
+  +tip2 = (F32.pow(ridge2, 8.0) * seg2 * seg2 : F32)
+  +blade = (tip * 0.62 + tip2 * 0.38 : F32)
+  +thatch = max0((F32.sin((px * 4.7 + pz * 6.1 : F32)) * F32.sin((pz * 5.3 - px * 3.9 : F32)) - 0.92 : F32))
+  +r = (0.12 + mottle * 0.07 + blade * 0.22 + thatch * 2.4 : F32)
+  +g = (0.36 + mottle * 0.18 + blade * 0.30 + thatch * 0.8 : F32)
+  +b = (0.08 + mottle * 0.04 + blade * 0.04 + thatch * 0.12 : F32)
+  V3{F32.clamp(r, 0.0, 1.0), F32.clamp(g, 0.0, 1.0), F32.clamp(b, 0.0, 1.0)}
 
 def color_of(chk: Bool, px: F32, pz: F32, cr: F32, cg: F32, cb: F32) -> Vec3:
   match chk:
     case False{}:
       V3{cr, cg, cb}
     case True{}:
-      checker(px, pz)
+      grass(px, pz)
 
 def surface_color(kind: U32, +px: F32, +pz: F32, cr: F32, cg: F32, cb: F32) -> Vec3:
   color_of(U32.is_eq(kind, 1), px, pz, cr, cg, cb)
@@ -247,7 +258,7 @@ def use_color(
     case V3{cr, cg, cb}:
       keep_near(t, px, py, pz, nx, ny, nz, cr, cg, cb, refl, 0.0, best)
 
-# kind 0 is a flat colour. kind 1 is the checker, and cr/cg/cb are ignored.
+# kind 0 is a flat colour. kind 1 is grass, and cr/cg/cb are ignored.
 def hit_sph(
   +ox: F32, +oy: F32, +oz: F32, +dx: F32, +dy: F32, +dz: F32,
   +cx: F32, +cy: F32, +cz: F32, +rad: F32,
@@ -931,7 +942,7 @@ def sphere_row() -> List<&2, Knot>:
 
 # The floor is a sphere of radius 100 whose top is the plane y = 0.
 def ground_tip() -> Knot:
-  orb_tip(0.0, F32.neg(100.0), 0.0, 100.0, 0.0, 0.0, 0.0, 0.18, 1)
+  orb_tip(0.0, F32.neg(100.0), 0.0, 100.0, 0.0, 0.0, 0.0, 0.04, 1)
 
 def hit_shape(
   shape: Shape, +ox: F32, +oy: F32, +oz: F32, +dx: F32, +dy: F32, +dz: F32, best: Hit
@@ -1892,7 +1903,7 @@ def thou_of(sign: U32, mag: U32) -> F32:
 
 # Standing on the ground, south of the spheres, looking slightly down.
 def spawn_view() -> View:
-  View{{0.0 : F32}, F32.neg(0.18), {0.0 : F32}, {1.6 : F32}, {4.2 : F32}}
+  View{{0.0 : F32}, F32.neg(0.18), {0.0 : F32}, {0.8 : F32}, {4.2 : F32}}
 
 def view_z(+yaw: F32, +pitch: F32, +x: F32, +y: F32, sign: U32, got: U32 & String) -> View:
   match got:
@@ -2002,9 +2013,9 @@ def html_body(+side: U32) -> String:
     ++ "; const canvas = document.getElementById('view');"
     ++ "const ctx = canvas.getContext('2d', {alpha:false});"
     ++ "const hud = document.getElementById('hud');"
-    ++ "let yaw = 0; let pitch = -0.18; let x = 0; let y = 1.6; let z = 4.2; let vy = 0;"
+    ++ "let yaw = 0; let pitch = -0.18; let x = 0; let y = 0.8; let z = 4.2; let vy = 0;"
     ++ "let held = 0; let owed = 0; let pressT = 0; let applied = 0;"
-    ++ "const eye = 1.6; const grav = 9.8; const walk = 3.6; const jump = 4.2;"
+    ++ "const eye = 0.8; const grav = 9.8; const walk = 3.6; const jump = 4.2;"
     ++ "function dig(n, w){const neg = n < 0; let v = Math.round(Math.abs(n) * 1000);"
     ++ "const max = w === 4 ? 9999 : 99999; if (v > max) v = max; const s = String(v);"
     ++ "const pad = w === 4 ? '0000' : '00000'; return (neg ? '1' : '0') + pad.slice(s.length) + s;}"
