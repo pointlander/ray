@@ -12,6 +12,7 @@
 # The camera is a player standing on the ground. The mouse looks around.
 # Left and right arrows turn. Up and down arrows walk forward and back.
 # A click or a held button walks the way you look. Space jumps, and gravity pulls down.
+# The player is a capsule and slides off the spheres and the trees.
 # The page synthesizes a quiet piano loop and plays it under the scene.
 # Each frame is traced in this process and sent to the page. The trees blow between frames.
 
@@ -2026,6 +2027,23 @@ def html_body(+side: U32) -> String:
     ++ "function wrap(a){const t = Math.PI * 2; a = a % t; if (a > Math.PI) a -= t; if (a < -Math.PI) a += t; return a;}"
     ++ "function path(){yaw = wrap(yaw); if (pitch > 1.45) pitch = 1.45; if (pitch < -1.45) pitch = -1.45;"
     ++ "return '/f' + dig(yaw, 4) + dig(pitch, 4) + dig(x, 5) + dig(y, 5) + dig(z, 5);}"
+    ++ "function separate(dx, dy, dz, min){const d = Math.hypot(dx, dy, dz); if (d >= min) return;"
+    ++ "if (d < 0.0001){x += min; return;} const s = (min - d) / d;"
+    ++ "x += dx * s; y += dy * s; z += dz * s; if (dy > d * 0.55 && vy < 0) vy = 0;}"
+    ++ "function hitSphere(sx, sy, sz, sr){const y0 = y - 0.58; const y1 = y - 0.08;"
+    ++ "const py = Math.max(y0, Math.min(y1, sy));"
+    ++ "separate(x - sx, py - sy, z - sz, sr + 0.22);}"
+    ++ "function hitTrunk(sx, sz){const feet = y - 0.80; const head = y + 0.14;"
+    ++ "if (head < 0 || feet > 1.90) return; let dx = x - sx; let dz = z - sz;"
+    ++ "const d = Math.hypot(dx, dz); const min = 0.97; if (d >= min) return;"
+    ++ "if (d < 0.0001){x += min; return;} const s = (min - d) / d; x += dx * s; z += dz * s;}"
+    ++ "function collide(){for (let n = 0; n < 4; n++){"
+    ++ "hitSphere(-1.05, 0.50, 0.15, 0.50); hitSphere(0.15, 0.50, -0.35, 0.50);"
+    ++ "hitSphere(1.25, 0.50, 0.25, 0.50); hitSphere(-0.35, 0.22, 1.05, 0.22);"
+    ++ "hitSphere(0.85, 0.18, 1.20, 0.18);"
+    ++ "hitTrunk(-1.90, -1.25); hitTrunk(2.55, -1.15); hitTrunk(-0.35, -3.20);"
+    ++ "hitTrunk(-4.06, -2.87); hitTrunk(-3.99, 0.47); hitTrunk(-2.15, 2.40); hitTrunk(2.70, 1.75);}"
+    ++ "if (y < eye){y = eye; if (vy < 0) vy = 0;}}"
     ++ "function step(dt){if (kRight) yaw += 1.8 * dt; if (kLeft) yaw -= 1.8 * dt;"
     ++ "let move = owed; owed = 0; if (held){move += dt; applied += dt;}"
     ++ "if (move > 0.3) move = 0.3; const sy = Math.sin(yaw); const cy = Math.cos(yaw);"
@@ -2033,7 +2051,7 @@ def html_body(+side: U32) -> String:
     ++ "x += walk * move * sy * cp; y += walk * move * sp; z -= walk * move * cy * cp;}"
     ++ "let slide = (kUp ? 1 : 0) - (kDown ? 1 : 0);"
     ++ "if (slide !== 0){x += walk * slide * dt * sy; z -= walk * slide * dt * cy;}"
-    ++ "vy -= grav * dt; y += vy * dt; if (y < eye){y = eye; if (vy < 0) vy = 0;}"
+    ++ "vy -= grav * dt; y += vy * dt; collide();"
     ++ "if (x > 80) x = 80; if (x < -80) x = -80; if (z > 80) z = 80; if (z < -80) z = -80;"
     ++ "if (y > 30){y = 30; if (vy > 0) vy = 0;}}"
     ++ "let prevX = 0; let prevY = 0; let havePos = 0;"
