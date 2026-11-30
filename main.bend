@@ -1,6 +1,7 @@
 # A sphere scene and trees, ray traced through a binary tree of spheres and served as a live page.
-# The trunk and branches are conical frustums with bark. The leaves are flat,
-# textured, and translucent. An 8 by 8 fluid blows across one tree, and each
+# The trunk and branches are conical frustums with bark. Each leaf sits on its
+# own stem. The stem begins at the end of its branch and runs out along it.
+# The leaves are flat, textured, and translucent. An 8 by 8 fluid blows across one tree, and each
 # branch is a bending beam. Six copies of that posed tree stand around the
 # spheres, each rotated. Every frame rebuilds the sphere tree from that pose.
 # Every pixel, shadow, and reflection walks it.
@@ -1642,13 +1643,225 @@ def turned_blades(gs: List<&2, Grove>, +ts: List<&2, Tri>) -> List<&2, Knot>:
       +sn = F32.sin(yaw)
       List.append(&2, Knot, blades_of(spin_tris(ts, co, sn, x, z)), turned_blades(t, ts))
 
-# Ground sphere beside the cluster of spheres and the blown, rotated trees.
-def grown(w: Wind) -> Knot:
-  match w:
-    case Wind{t, clock, flow, joints, flex, +at, anchors}:
-      +cs = blow_cyls(branches(), 0, bones(), at)
-      +ts = blow_leaves(leaves(), 0, anchors, joints, at, flow)
-      +gs = grove()
+# Middle of the four outer corners of a two-triangle leaf.
+def blade_mid(a: Tri, b: Tri) -> Vec3:
+  match a b:
+    case Tri{ax, ay, az, bx, by, bz, cx, cy, cz, cr, cg, cb, refl} Tri{dx, dy, dz, ex, ey, ez, fx, fy, fz, dr, dg, db, dref}:
+      V3{
+        ((bx + cx + ex + fx : F32) * 0.25 : F32),
+        ((by + cy + ey + fy : F32) * 0.25 : F32),
+        ((bz + cz + ez + fz : F32) * 0.25 : F32)}
+
+# The branch a leaf sits on: its axis, and how far the leaf base is from that axis.
+type Near is Data:
+  Near{d: F32, ax: F32, ay: F32, az: F32, bx: F32, by: F32, bz: F32, ra: F32, rb: F32}
+
+# Where the stem begins and where the leaf's base sits.
+type Seat is Data:
+  Seat{sx: F32, sy: F32, sz: F32, ex: F32, ey: F32, ez: F32}
+
+def near_far() -> Near:
+  Near{10000.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.03, 0.03}
+
+def seg_near(c: Cyl, +px: F32, +py: F32, +pz: F32) -> Near:
+  match c:
+    case Cyl{+ax, +ay, +az, +bx, +by, +bz, ra, rb, cr, cg, cb, refl}:
+      +abx = (bx - ax : F32)
+      +aby = (by - ay : F32)
+      +abz = (bz - az : F32)
+      +len2 = (abx * abx + aby * aby + abz * abz : F32)
+      +t = F32.clamp((((px - ax : F32) * abx + (py - ay : F32) * aby + (pz - az : F32) * abz : F32) / len2 : F32), 0.0, 1.0)
+      +qx = (ax + (abx * t : F32) : F32)
+      +qy = (ay + (aby * t : F32) : F32)
+      +qz = (az + (abz * t : F32) : F32)
+      +dx = (px - qx : F32)
+      +dy = (py - qy : F32)
+      +dz = (pz - qz : F32)
+      Near{
+        F32.sqrt((dx * dx + dy * dy + dz * dz : F32)),
+        ax, ay, az, bx, by, bz, ra, rb}
+
+def pick_near(a: Near, b: Near) -> Near:
+  match a b:
+    case Near{+da, aax, aay, aaz, abx, aby, abz, ara, arb} Near{+db, bax, bay, baz, bbx, bby, bbz, bra, brb}:
+      Bool.pick(
+        Near,
+        (da < db : F32),
+        Near{da, aax, aay, aaz, abx, aby, abz, ara, arb},
+        Near{db, bax, bay, baz, bbx, bby, bbz, bra, brb})
+
+def hunt(cs: List<&2, Cyl>, best: Near, +px: F32, +py: F32, +pz: F32) -> Near:
+  match cs:
+    case Nil{}:
+      best
+    case c <> t:
+      hunt(t, pick_near(best, seg_near(c, px, py, pz)), px, py, pz)
+
+# True when the blade hangs past this branch's end.
+def went_past(n: Near, +mx: F32, +my: F32, +mz: F32) -> Bool:
+  match n:
+    case Near{d, ax, ay, az, +bx, +by, +bz, ra, rb}:
+      (((mx - bx : F32) * (bx - ax : F32) + (my - by : F32) * (by - ay : F32) + (mz - bz : F32) * (bz - az : F32) : F32) > 0.0 : F32)
+
+# Stem from the branch end, along the branch, fanning out toward this leaf.
+def seat_tip_axis(axis: Vec3, +bx: F32, +by: F32, +bz: F32, +mx: F32, +my: F32, +mz: F32) -> Seat:
+  match axis:
+    case V3{+dx, +dy, +dz}:
+      +along = (((mx - bx : F32) * dx + (my - by : F32) * dy + (mz - bz : F32) * dz : F32))
+      Seat{
+        bx, by, bz,
+        (bx + (dx * 0.14 : F32) + ((mx - bx : F32) - (dx * along : F32) : F32) : F32),
+        (by + (dy * 0.14 : F32) + ((my - by : F32) - (dy * along : F32) : F32) : F32),
+        (bz + (dz * 0.14 : F32) + ((mz - bz : F32) - (dz * along : F32) : F32) : F32)}
+
+def seat_tip(n: Near, +mx: F32, +my: F32, +mz: F32) -> Seat:
+  match n:
+    case Near{d, ax, ay, az, +bx, +by, +bz, ra, rb}:
+      seat_tip_axis(norm3((bx - ax : F32), (by - ay : F32), (bz - az : F32)), bx, by, bz, mx, my, mz)
+
+# A leaf beside a limb: the stem begins on the bark and runs along the branch.
+def seat_side_axis(radial: Vec3, axis: Vec3, +qx: F32, +qy: F32, +qz: F32, +rad: F32) -> Seat:
+  match radial axis:
+    case V3{+rx, +ry, +rz} V3{dx, dy, dz}:
+      +sx = (qx + (rx * rad : F32) : F32)
+      +sy = (qy + (ry * rad : F32) : F32)
+      +sz = (qz + (rz * rad : F32) : F32)
+      Seat{
+        sx, sy, sz,
+        (sx + (dx * 0.14 : F32) + (rx * 0.05 : F32) : F32),
+        (sy + (dy * 0.14 : F32) + (ry * 0.05 : F32) : F32),
+        (sz + (dz * 0.14 : F32) + (rz * 0.05 : F32) : F32)}
+
+def seat_side(n: Near, +px: F32, +py: F32, +pz: F32) -> Seat:
+  match n:
+    case Near{d, +ax, +ay, +az, +bx, +by, +bz, +ra, +rb}:
+      +abx = (bx - ax : F32)
+      +aby = (by - ay : F32)
+      +abz = (bz - az : F32)
+      +len2 = (abx * abx + aby * aby + abz * abz : F32)
+      +t = F32.clamp((((px - ax : F32) * abx + (py - ay : F32) * aby + (pz - az : F32) * abz : F32) / len2 : F32), 0.0, 1.0)
+      +qx = (ax + (abx * t : F32) : F32)
+      +qy = (ay + (aby * t : F32) : F32)
+      +qz = (az + (abz * t : F32) : F32)
+      +rad = (ra + ((rb - ra : F32) * t : F32) : F32)
+      seat_side_axis(
+        norm3((px - qx : F32), (py - qy : F32), (pz - qz : F32)),
+        norm3(abx, aby, abz),
+        qx, qy, qz, rad)
+
+def seat_pick(+n: Near, +px: F32, +py: F32, +pz: F32, +mx: F32, +my: F32, +mz: F32) -> Seat:
+  Bool.pick(Seat, went_past(n, mx, my, mz), seat_tip(n, mx, my, mz), seat_side(n, px, py, pz))
+
+def seat_from(a: Tri, mid: Vec3) -> Seat:
+  match a mid:
+    case Tri{+ax, +ay, +az, bx, by, bz, cx, cy, cz, cr, cg, cb, refl} V3{mx, my, mz}:
+      seat_pick(hunt(branches(), near_far(), ax, ay, az), ax, ay, az, mx, my, mz)
+
+def seat_of(+a: Tri, b: Tri) -> Seat:
+  seat_from(a, blade_mid(a, b))
+
+def shift_tri(tri: Tri, v: Vec3) -> Tri:
+  match tri v:
+    case Tri{ax, ay, az, bx, by, bz, cx, cy, cz, cr, cg, cb, refl} V3{+vx, +vy, +vz}:
+      Tri{
+        (ax + vx : F32), (ay + vy : F32), (az + vz : F32),
+        (bx + vx : F32), (by + vy : F32), (bz + vz : F32),
+        (cx + vx : F32), (cy + vy : F32), (cz + vz : F32),
+        cr, cg, cb, refl}
+
+def lift_with(a: Tri, b: Tri, v: Vec3) -> List<&2, Tri>:
+  match v:
+    case V3{+vx, +vy, +vz}:
+      shift_tri(a, V3{vx, vy, vz}) <> (shift_tri(b, V3{vx, vy, vz}) <> Nil{})
+
+def stem_of(seat: Seat) -> Cyl:
+  match seat:
+    case Seat{sx, sy, sz, ex, ey, ez}:
+      Cyl{sx, sy, sz, ex, ey, ez, 0.024, 0.014, 0.30, 0.42, 0.14, 0.03}
+
+# Move the shared base onto the stem's far end. The blade comes with it.
+def leaf_shift(a: Tri, seat: Seat) -> Vec3:
+  match a seat:
+    case Tri{ax, ay, az, bx, by, bz, cx, cy, cz, cr, cg, cb, refl} Seat{sx, sy, sz, ex, ey, ez}:
+      V3{(ex - ax : F32), (ey - ay : F32), (ez - az : F32)}
+
+# One leaf waiting for its partner, and a stem list beside the lifted blades.
+type Petal is Data:
+  Bare{}
+  Got{tri: Tri}
+
+type Sprig is Data:
+  Sprig{stems: List<&2, Cyl>, blades: List<&2, Tri>}
+
+def sprig_nil() -> Sprig:
+  Sprig{Nil{}, Nil{}}
+
+def cat_sprig(part: Sprig, rest: Sprig) -> Sprig:
+  match part rest:
+    case Sprig{sa, ba} Sprig{sb, bb}:
+      Sprig{List.append(&2, Cyl, sa, sb), List.append(&2, Tri, ba, bb)}
+
+def emit_at(+prev: Tri, +a: Tri, +seat: Seat) -> Sprig:
+  Sprig{stem_of(seat) <> Nil{}, lift_with(prev, a, leaf_shift(prev, seat))}
+
+def emit(+prev: Tri, +a: Tri) -> Sprig:
+  emit_at(prev, a, seat_of(prev, a))
+
+# Leaves are stored in pairs that share a base. Each pair grows one stem.
+def sprout(ts: List<&2, Tri>, hold: Petal) -> Sprig:
+  match ts hold:
+    case Nil{} Bare{}:
+      sprig_nil()
+    case Nil{} Got{tri}:
+      Sprig{Nil{}, tri <> Nil{}}
+    case (a <> t) Bare{}:
+      sprout(t, Got{a})
+    case (a <> t) Got{prev}:
+      cat_sprig(emit(prev, a), sprout(t, Bare{}))
+
+def anchor_of(ans: List<&2, U32>) -> U32:
+  match ans:
+    case Nil{}:
+      0
+    case h <> t:
+      h
+
+def drop1(ans: List<&2, U32>) -> List<&2, U32>:
+  match ans:
+    case Nil{}:
+      Nil{}
+    case h <> t:
+      t
+
+def joint_disp(+i: U32, +joints: List<&2, Joint>, +at: List<&2, Vec3>) -> Vec3:
+  sub3(vec_at(at, i), joint_xyz(joints, i))
+
+def move_cyl(c: Cyl, u: Vec3) -> Cyl:
+  match c u:
+    case Cyl{ax, ay, az, bx, by, bz, ra, rb, cr, cg, cb, refl} V3{+ux, +uy, +uz}:
+      Cyl{
+        (ax + ux : F32), (ay + uy : F32), (az + uz : F32),
+        (bx + ux : F32), (by + uy : F32), (bz + uz : F32),
+        ra, rb, cr, cg, cb, refl}
+
+# A stem follows the joint of the first triangle in its pair.
+def blow_stems(
+  cs: List<&2, Cyl>, +ans: List<&2, U32>, +joints: List<&2, Joint>, +at: List<&2, Vec3>
+) -> List<&2, Cyl>:
+  match cs:
+    case Nil{}:
+      Nil{}
+    case c <> t:
+      move_cyl(c, joint_disp(anchor_of(ans), joints, at)) <> blow_stems(t, drop1(drop1(ans)), joints, at)
+
+def grow_parts(
+  sprig: Sprig, +cs: List<&2, Cyl>, +gs: List<&2, Grove>,
+  +anchors: List<&2, U32>, +joints: List<&2, Joint>, +at: List<&2, Vec3>, flow: List<&2, Vec3>
+) -> Knot:
+  match sprig:
+    case Sprig{stems, blades}:
+      +ss = blow_stems(stems, anchors, joints, at)
+      +ts = blow_leaves(blades, 0, anchors, joints, at, flow)
       join(
         fold_tree(
           32n,
@@ -1657,9 +1870,23 @@ def grown(w: Wind) -> Knot:
             List.append(&2, Knot,
               beams_of(cs),
               List.append(&2, Knot,
-                blades_of(ts),
-                List.append(&2, Knot, turned_beams(gs, cs), turned_blades(gs, ts)))))),
+                beams_of(ss),
+                List.append(&2, Knot,
+                  blades_of(ts),
+                  List.append(&2, Knot,
+                    turned_beams(gs, cs),
+                    List.append(&2, Knot, turned_beams(gs, ss), turned_blades(gs, ts)))))))),
         ground_tip())
+
+# Ground sphere beside the cluster of spheres and the blown, rotated trees.
+def grown(w: Wind) -> Knot:
+  match w:
+    case Wind{t, clock, flow, +joints, flex, +at, +anchors}:
+      grow_parts(
+        sprout(leaves(), Bare{}),
+        blow_cyls(branches(), 0, bones(), at),
+        grove(),
+        anchors, joints, at, flow)
 
 # A leaf in front of the light lets its thru fraction through. Anything solid blocks.
 def saw_vis(h: Hit) -> F32:
