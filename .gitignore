@@ -1,0 +1,4 @@
+# Bend writes these when the tracer is built in this directory.
+/ray
+/ray.c
+*.o
